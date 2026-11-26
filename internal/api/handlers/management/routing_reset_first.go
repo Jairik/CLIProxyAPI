@@ -2,11 +2,13 @@ package management
 
 import (
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
 	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
 )
 
@@ -37,42 +39,50 @@ func (h *Handler) GetResetFirstInsights(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "handler unavailable"})
 		return
 	}
+	model := strings.TrimSpace(c.Query("model"))
+	providers := strings.FieldsFunc(c.Query("provider"), func(r rune) bool { return r == ',' })
+	providers = slices.DeleteFunc(providers, func(provider string) bool { return strings.TrimSpace(provider) == "" })
+	scoped := model != "" && len(providers) > 0
+	if !scoped && (model != "" || len(providers) > 0) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "provider and model are both required to preview traffic shares"})
+		return
+	}
+
 	h.mu.Lock()
 	manager := h.authManager
-	window := coreauth.ResetFirstWindowSevenDay
-	minWeight := int64(1)
-	strategy := ""
+	var opts coreauth.ResetFirstOptions
+	var configuredStrategy string
 	if h.cfg != nil {
-		if configured := strings.ToLower(strings.TrimSpace(h.cfg.Routing.ResetFirst.Window)); configured == coreauth.ResetFirstWindowFiveHour {
-			window = coreauth.ResetFirstWindowFiveHour
-		}
-		minWeight = h.cfg.Routing.ResetFirst.MinWeight
-		strategy = strings.ToLower(strings.TrimSpace(h.cfg.Routing.Strategy))
+		opts.Window = h.cfg.Routing.ResetFirst.Window
+		opts.MinWeight = h.cfg.Routing.ResetFirst.MinWeight
+		configuredStrategy = h.cfg.Routing.Strategy
 	}
 	h.mu.Unlock()
 	if manager == nil {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "core auth manager unavailable"})
 		return
 	}
-	if minWeight <= 0 {
-		minWeight = 1
-	}
-
+	opts = opts.Normalized()
+	strategy := config.CanonicalRoutingStrategy(configuredStrategy)
 	now := time.Now()
 	insights := make([]resetFirstInsight, 0)
 	var totalWeight int64
-	auths := manager.List()
-	weights := coreauth.ResetFirstWeightsFor(auths, window, minWeight, now)
+	var auths []*coreauth.Auth
+	var weights map[string]int64
+	if scoped {
+		auths = manager.ResetFirstCandidates(c.Request.Context(), providers, model, now)
+		weights = coreauth.ResetFirstWeightsFor(auths, opts.Window, opts.MinWeight, now)
+	} else {
+		// The overview can show renewal times without implying a routing share.
+		auths = manager.List()
+	}
 	for _, auth := range auths {
 		if auth == nil {
 			continue
 		}
 		auth.EnsureIndex()
-		sub := coreauth.ResetFirstSubscriptionFor(auth, window, now)
-		weight := int64(0)
-		if !auth.Disabled {
-			weight = weights[auth.ID]
-		}
+		sub := coreauth.ResetFirstSubscriptionFor(auth, opts.Window, now)
+		weight := weights[auth.ID]
 		insight := resetFirstInsight{
 			AuthIndex:   auth.Index,
 			Name:        auth.FileName,
@@ -84,7 +94,7 @@ func (h *Handler) GetResetFirstInsights(c *gin.Context) {
 			HasReset:    sub.HasReset,
 			Status:      sub.Status,
 			Weight:      weight,
-			Disabled:    auth.Disabled,
+			Disabled:    auth.Disabled || auth.Status == coreauth.StatusDisabled,
 		}
 		if insight.Label == "" {
 			insight.Label = strings.TrimSpace(auth.ID)
@@ -92,43 +102,31 @@ func (h *Handler) GetResetFirstInsights(c *gin.Context) {
 		if sub.HasReset {
 			insight.ResetAt = sub.ResetAt.UTC().Format(time.RFC3339)
 			insight.ResetInSecs = int64(sub.ResetAt.Sub(now).Seconds())
-			if insight.ResetInSecs < 0 {
-				insight.ResetInSecs = 0
-			}
 		}
 		totalWeight += weight
 		insights = append(insights, insight)
 	}
 
-	preferredIndex := -1
-	for i := range insights {
-		if totalWeight > 0 {
-			insights[i].Share = float64(insights[i].Weight) / float64(totalWeight)
-		}
-		if insights[i].Disabled || insights[i].Weight <= 0 {
-			continue
-		}
-		if preferredIndex < 0 || insights[i].Weight > insights[preferredIndex].Weight ||
-			(insights[i].Weight == insights[preferredIndex].Weight && insights[i].ResetInSecs < insights[preferredIndex].ResetInSecs) {
-			preferredIndex = i
-		}
-	}
-	for i := range insights {
-		insights[i].Preferred = i == preferredIndex
-	}
-	sort.SliceStable(insights, func(i, j int) bool {
+	sort.Slice(insights, func(i, j int) bool {
 		if insights[i].Weight == insights[j].Weight {
-			return insights[i].ResetInSecs < insights[j].ResetInSecs
+			return insights[i].AuthIndex < insights[j].AuthIndex
 		}
 		return insights[i].Weight > insights[j].Weight
 	})
+	if totalWeight > 0 {
+		insights[0].Preferred = true
+		for i := range insights {
+			insights[i].Share = float64(insights[i].Weight) / float64(totalWeight)
+		}
+	}
 
 	c.Header("Cache-Control", "no-store")
 	c.JSON(http.StatusOK, gin.H{
 		"strategy":    strategy,
 		"active":      strategy == "reset-first",
-		"window":      window,
-		"min_weight":  minWeight,
+		"scoped":      scoped,
+		"window":      opts.Window,
+		"min_weight":  opts.MinWeight,
 		"credentials": insights,
 	})
 }

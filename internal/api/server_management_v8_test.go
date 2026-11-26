@@ -61,6 +61,17 @@ func TestManagementV8RoutesShareAccessControl(t *testing.T) {
 					t.Fatalf("%s: status=%d want=%d body=%s", route, recorder.Code, tc.want, recorder.Body.String())
 				}
 			}
+
+			// The console serves its login shell only while local management is available.
+			recorder := httptest.NewRecorder()
+			s.engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/console", nil))
+			if tc.enabled && !tc.home {
+				if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), "CLIProxy Console") {
+					t.Fatalf("console shell status=%d", recorder.Code)
+				}
+			} else if recorder.Code != http.StatusNotFound {
+				t.Fatalf("disabled console status=%d", recorder.Code)
+			}
 		})
 	}
 }

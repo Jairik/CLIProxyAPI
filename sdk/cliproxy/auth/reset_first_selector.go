@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -20,25 +21,12 @@ import (
 // to spend the credential that expires first before it does, without draining
 // the remaining credentials early.
 //
-// Each candidate is scored by its remaining headroom divided by the time until
-// it renews: the burn rate it would need to exactly exhaust its subscription at
-// its own renewal boundary. The highest rate wins, so a credential that renews
-// soon and still has capacity is used first, and traffic shifts away
-// automatically as its headroom drops. Smooth weighted round robin turns those
-// rates into an interleaved split, which keeps every credential in use instead
-// of hammering one until it is empty.
+// Complete windows score remaining headroom divided by time until renewal.
+// Candidates without a current window still receive traffic to learn their quota.
 type ResetFirstSelector struct {
 	mu     sync.Mutex
-	states map[string]*resetFirstState
-
-	// window selects the subscription window that drives priority.
-	window string
-	// minWeight floors a credential with no headroom left so it stays a last resort.
-	minWeight int64
-}
-
-type resetFirstState struct {
-	current map[string]int64
+	states map[string]*smoothWeightedState
+	opts   ResetFirstOptions
 }
 
 // ResetFirstWindowSevenDay and ResetFirstWindowFiveHour are the subscription
@@ -67,22 +55,34 @@ type ResetFirstOptions struct {
 	MinWeight int64
 }
 
-// normalizeResetFirstOptions returns options with defaults applied.
-func normalizeResetFirstOptions(opts ResetFirstOptions) ResetFirstOptions {
-	if opts.MinWeight <= 0 {
-		opts.MinWeight = 1
-	}
+// Normalized applies defaults and limits to reset-first options.
+func (opts ResetFirstOptions) Normalized() ResetFirstOptions {
+	opts.MinWeight = min(max(opts.MinWeight, 1), resetFirstMaxWeight)
 	opts.Window = resetFirstHeaderWindow(opts.Window)
 	return opts
 }
 
 // NewResetFirstSelector builds a selector for the reset-first strategy.
 func NewResetFirstSelector(opts ResetFirstOptions) *ResetFirstSelector {
-	opts = normalizeResetFirstOptions(opts)
-	return &ResetFirstSelector{
-		states:    make(map[string]*resetFirstState),
-		window:    opts.Window,
-		minWeight: opts.MinWeight,
+	return &ResetFirstSelector{opts: opts.Normalized()}
+}
+
+// UnwrapResetFirstSelector returns the reset-first selector beneath session affinity.
+func UnwrapResetFirstSelector(selector Selector) *ResetFirstSelector {
+	if affinity, ok := selector.(*SessionAffinitySelector); ok && affinity != nil {
+		selector = affinity.fallback
+	}
+	resetFirst, _ := selector.(*ResetFirstSelector)
+	return resetFirst
+}
+
+// UpdateOptions applies tuning without replacing the selector or its affinity wrapper.
+func (s *ResetFirstSelector) UpdateOptions(opts ResetFirstOptions) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if opts = opts.Normalized(); s.opts != opts {
+		s.opts = opts
+		s.states = nil
 	}
 }
 
@@ -124,11 +124,7 @@ func quotaSignalsForAuth(auth *Auth) map[string]string {
 	for key := range auth.ModelStates {
 		keys = append(keys, key)
 	}
-	for i := 1; i < len(keys); i++ {
-		for j := i; j > 0 && keys[j] < keys[j-1]; j-- {
-			keys[j], keys[j-1] = keys[j-1], keys[j]
-		}
-	}
+	slices.Sort(keys)
 	for _, key := range keys {
 		state := auth.ModelStates[key]
 		if state != nil && len(state.Quota.Signals) > 0 {
@@ -164,8 +160,12 @@ func parseResetFirstSubscription(auth *Auth, window string, now time.Time) Reset
 	if raw := lookup("Reset"); raw != "" {
 		if seconds, errParse := strconv.ParseInt(raw, 10, 64); errParse == nil && seconds > 0 {
 			resetAt := time.Unix(seconds, 0)
+			if !resetAt.After(now) {
+				// Utilization and status belong to the window that just ended.
+				return ResetFirstSubscription{Window: headerWindow}
+			}
 			sub.ResetAt = resetAt
-			sub.HasReset = resetAt.After(now)
+			sub.HasReset = true
 		}
 	}
 	sub.Status = strings.ToLower(lookup("Status"))
@@ -177,25 +177,22 @@ func ResetFirstSubscriptionFor(auth *Auth, window string, now time.Time) ResetFi
 	return parseResetFirstSubscription(auth, window, now)
 }
 
-// ResetFirstWeightFor reports the weight a credential contributes under reset-first,
-// using the same scoring the selector applies during selection.
+// ResetFirstWeightFor reports the weight of a credential when scored on its own.
 func ResetFirstWeightFor(auth *Auth, window string, minWeight int64, now time.Time) int64 {
-	return resetFirstScore(parseResetFirstSubscription(auth, window, now), now, minWeight)
+	if isAuthDisabled(auth) || authWeight(auth) <= 0 || auth.ID == "" {
+		return 0
+	}
+	opts := (ResetFirstOptions{Window: window, MinWeight: minWeight}).Normalized()
+	if weight := resetFirstScore(parseResetFirstSubscription(auth, opts.Window, now), now, opts.MinWeight); weight > 0 {
+		return weight
+	}
+	return authWeight(auth)
 }
 
-// ResetFirstWeightsFor reports the full weight vector reset-first would use for the
-// given credentials, including the fallback to configured credential weights when no
-// credential exposes subscription data. The management API reuses it so its preview
-// matches live selection.
+// ResetFirstWeightsFor scores the supplied pool without advancing rotation.
 func ResetFirstWeightsFor(auths []*Auth, window string, minWeight int64, now time.Time) map[string]int64 {
-	usable := make([]*Auth, 0, len(auths))
-	for _, auth := range auths {
-		if auth == nil || auth.Disabled {
-			continue
-		}
-		usable = append(usable, auth)
-	}
-	return resetFirstWeights(usable, window, minWeight, now)
+	opts := (ResetFirstOptions{Window: window, MinWeight: minWeight}).Normalized()
+	return resetFirstWeights(auths, opts, now)
 }
 
 // resetFirstHeadroom converts utilization to remaining capacity in [0, 1].
@@ -213,64 +210,39 @@ func resetFirstHeadroom(sub ResetFirstSubscription) float64 {
 	return headroom
 }
 
-// resetFirstScore returns the normalized burn rate for one credential. A higher
-// score means the credential should be spent sooner.
+// resetFirstScore returns zero when the selected window has insufficient data to rank.
 func resetFirstScore(sub ResetFirstSubscription, now time.Time, minWeight int64) int64 {
-	if minWeight <= 0 {
-		minWeight = 1
+	if !sub.HasReset || !sub.HasUtil {
+		return 0
 	}
-	headroom := resetFirstHeadroom(sub)
-	if !sub.HasReset {
-		// Without a renewal boundary there is nothing to race, so rank by headroom
-		// alone. Fully unknown credentials score zero and act as overflow capacity.
-		if !sub.HasUtil {
-			return 0
-		}
-		return int64(math.Round(headroom * float64(minWeight) * 100))
-	}
-	horizon := sub.ResetAt.Sub(now).Seconds()
-	if horizon < resetFirstMinHorizonSeconds {
-		horizon = resetFirstMinHorizonSeconds
-	}
-	weight := int64(math.Round(headroom / horizon * resetFirstHeadroomScale))
-	if weight > resetFirstMaxWeight {
-		weight = resetFirstMaxWeight
-	}
-	if weight < minWeight {
-		weight = minWeight
-	}
-	return weight
+	horizon := max(sub.ResetAt.Sub(now).Seconds(), resetFirstMinHorizonSeconds)
+	weight := int64(math.Round(resetFirstHeadroom(sub) / horizon * resetFirstHeadroomScale))
+	return min(max(weight, minWeight), resetFirstMaxWeight)
 }
 
-// resetFirstWeights builds the dynamic weight vector for the candidate pool.
-func resetFirstWeights(auths []*Auth, window string, minWeight int64, now time.Time) map[string]int64 {
+// resetFirstWeights gives each unobserved credential a chance to report its next window.
+func resetFirstWeights(auths []*Auth, opts ResetFirstOptions, now time.Time) map[string]int64 {
 	weights := make(map[string]int64, len(auths))
-	if minWeight <= 0 {
-		minWeight = 1
-	}
-	anySubscriptionData := false
+	var highest int64
 	for _, auth := range auths {
-		if auth == nil || strings.TrimSpace(auth.ID) == "" {
+		if isAuthDisabled(auth) || auth.ID == "" || authWeight(auth) <= 0 {
 			continue
 		}
-		sub := parseResetFirstSubscription(auth, window, now)
-		if sub.HasUtil || sub.HasReset {
-			anySubscriptionData = true
-		}
-		weights[auth.ID] = resetFirstScore(sub, now, minWeight)
+		weight := resetFirstScore(parseResetFirstSubscription(auth, opts.Window, now), now, opts.MinWeight)
+		weights[auth.ID] = weight
+		highest = max(highest, weight)
 	}
-	if !anySubscriptionData {
-		// No credential exposes subscription data: fall back to the configured
-		// credential weight so the pool still rotates evenly.
-		for _, auth := range auths {
-			if auth == nil || strings.TrimSpace(auth.ID) == "" {
-				continue
+	// One twentieth of the largest score gives an unobserved account regular picks.
+	probeWeight := max(opts.MinWeight, highest/20)
+	for _, auth := range auths {
+		if auth == nil {
+			continue
+		}
+		if weight, ok := weights[auth.ID]; ok && weight == 0 {
+			weights[auth.ID] = probeWeight
+			if highest == 0 {
+				weights[auth.ID] = authWeight(auth)
 			}
-			weight := authWeight(auth)
-			if weight <= 0 {
-				weight = 1
-			}
-			weights[auth.ID] = weight
 		}
 	}
 	return weights
@@ -284,42 +256,34 @@ const resetFirstMaxStateKeys = 4096
 // Pick selects the credential whose subscription renews soonest relative to its
 // remaining headroom, then splits the pool by smooth weighted round robin.
 func (s *ResetFirstSelector) Pick(ctx context.Context, provider, model string, opts cliproxyexecutor.Options, auths []*Auth) (*Auth, error) {
-	_ = opts
+	if ctx != nil && ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	now := time.Now()
-	// Revalidate availability here as well: the manager already filtered the pool, but
-	// the selector must stay correct when embedded through other entry points.
-	available, errAvailable := getSelectorAvailableAuths(ctx, auths, provider, model, now)
+	candidates, errAvailable := getSelectorAvailableAuthsWithPriorityMode(ctx, positiveWeightAuths(auths), provider, model, now, false, opts.Headers)
 	if errAvailable != nil {
 		return nil, errAvailable
 	}
-	candidates := positiveWeightAuths(available)
-	if len(candidates) == 0 {
-		return nil, &Error{Code: "auth_not_found", Message: "no auth available"}
-	}
-	window, minWeight := ResetFirstWindowSevenDay, int64(1)
-	if s != nil {
-		window, minWeight = s.window, s.minWeight
-	}
-	weights := resetFirstWeights(candidates, window, minWeight, now)
-	return s.pickWeighted(provider, model, candidates, weights)
-}
 
-// pickWeighted performs one smooth weighted round-robin step over the pool.
-func (s *ResetFirstSelector) pickWeighted(provider, model string, candidates []*Auth, weights map[string]int64) (*Auth, error) {
 	key := strings.ToLower(strings.TrimSpace(provider)) + "::" + canonicalModelLookupKey(model)
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	weights := resetFirstWeights(candidates, s.opts.Normalized(), now)
 	if s.states == nil {
-		s.states = make(map[string]*resetFirstState)
+		s.states = make(map[string]*smoothWeightedState)
 	}
 	state := s.states[key]
 	if state == nil {
 		if len(s.states) >= resetFirstMaxStateKeys {
-			s.states = make(map[string]*resetFirstState)
+			s.states = make(map[string]*smoothWeightedState)
 		}
-		state = &resetFirstState{current: make(map[string]int64)}
+		state = &smoothWeightedState{current: make(map[string]int64)}
 		s.states[key] = state
 	}
+
+	// Scores change with time, so keep credits and reuse only the upstream pruning policy.
+	state.peak = max(state.peak, len(weights))
+	state.pruneStale(weights)
 
 	var picked *Auth
 	var pickedCurrent int64

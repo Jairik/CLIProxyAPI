@@ -989,13 +989,47 @@ func (m *Manager) availableAuthsForRouteModelForRequest(ctx context.Context, aut
 	return availableAuthsFromPriorityBuckets(availableByPriority, allPriorities), nil
 }
 
+// ResetFirstCandidates snapshots the eligible pool for an unbound local request.
+func (m *Manager) ResetFirstCandidates(ctx context.Context, providers []string, model string, now time.Time) []*Auth {
+	scope := make(map[string]struct{}, len(providers))
+	registryRef := registry.GetGlobalRegistry()
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	for _, provider := range providers {
+		key := canonicalSchedulingProvider(provider)
+		if _, ok := m.executorLocked(key); ok && key != "" {
+			scope[key] = struct{}{}
+		}
+	}
+	var candidates []*Auth
+	for _, candidate := range m.auths {
+		if isAuthDisabled(candidate) || authWeight(candidate) <= 0 {
+			continue
+		}
+		if _, ok := scope[canonicalSchedulingProvider(executorKeyFromAuth(candidate))]; ok &&
+			m.authSupportsRouteModel(registryRef, candidate, model) {
+			candidates = append(candidates, candidate)
+		}
+	}
+	available, errAvailable := m.availableAuthsForRouteModelForRequest(ctx, candidates, "mixed", model, now, false)
+	if errAvailable != nil {
+		return nil
+	}
+	return cloneAuthSlice(available)
+}
+
+// selectorUsesCredentialWeights identifies strategies that exclude non-positive weights.
+func selectorUsesCredentialWeights(selector Selector) bool {
+	return UnwrapWeightedRoundRobinSelector(selector) != nil || UnwrapResetFirstSelector(selector) != nil
+}
+
 // availableAuthsForSelector reports the candidates handed to priority-scoped consumers such as
 // the plugin scheduler, plus the candidates handed to the configured selector. Both are equal
 // unless session affinity or an across-priorities scheduler is active, in which case the selector
 // or scheduler additionally receives lower priority tiers.
 func (m *Manager) availableAuthsForSelector(ctx context.Context, selector Selector, auths []*Auth, provider, routeModel string, now time.Time, schedulerAcross bool, clientHeaders ...http.Header) (priorityAuths, selectorAuths []*Auth, err error) {
 	_, sessionAffinity := selector.(*SessionAffinitySelector)
-	if UnwrapWeightedRoundRobinSelector(selector) != nil {
+	if selectorUsesCredentialWeights(selector) {
 		// Exclude zero-weight credentials before priority selection, just as the
 		// scheduler predicate does, including when only a lower tier has weight.
 		auths = positiveWeightAuths(auths)
@@ -1041,7 +1075,7 @@ func selectionArgForSelector(selector Selector, routeModel string) string {
 
 func selectorContextForAvailableAuths(ctx context.Context, selector Selector, routeModel string) context.Context {
 	ctx = withWeightedSelectorStateModel(ctx, selector, routeModel)
-	if !isBuiltInSelector(selector) {
+	if !isBuiltInSelector(selector) && UnwrapResetFirstSelector(selector) == nil {
 		if _, sessionAffinity := selector.(*SessionAffinitySelector); !sessionAffinity {
 			return ctx
 		}
@@ -1057,7 +1091,7 @@ func (m *Manager) transientlyUnavailableSessionAffinityAuthIDs(ctx context.Conte
 	if !ok || affinity == nil || (!affinity.rebindOnQuotaOnly && !affinity.rebindOnNever) || len(affinityCandidates) == 0 {
 		return nil
 	}
-	if _, weighted := affinity.fallback.(*WeightedRoundRobinSelector); weighted {
+	if selectorUsesCredentialWeights(affinity.fallback) {
 		affinityCandidates = positiveWeightAuths(affinityCandidates)
 	}
 	cfg := m.runtimeConfigSnapshot()
@@ -3256,17 +3290,6 @@ func authCoolingSummary(auth *Auth, model string, next time.Time, now time.Time)
 	return fmt.Sprintf("[%s, reason=%s, remaining=%s]", ident, reason, remaining)
 }
 
-func selectorExcludesZeroWeight(selector Selector) bool {
-	if _, weighted := selector.(*WeightedRoundRobinSelector); weighted {
-		return true
-	}
-	if affinity, ok := selector.(*SessionAffinitySelector); ok && affinity != nil {
-		_, weighted := affinity.fallback.(*WeightedRoundRobinSelector)
-		return weighted
-	}
-	return false
-}
-
 // earliestPoolCooldownForModelAt scans the model's candidate credentials with
 // the same filters selection uses. It reports:
 //   - earliest: the earliest active timed cooldown recovery instant
@@ -3276,7 +3299,7 @@ func (m *Manager) earliestPoolCooldownForModelAt(ctx context.Context, providers 
 	if m == nil {
 		return time.Time{}, false, false
 	}
-	excludeZeroWeight := selectorExcludesZeroWeight(m.Selector())
+	excludeZeroWeight := selectorUsesCredentialWeights(m.Selector())
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	eligibility := authSelectionEligibilityForRequest(ctx, opts)

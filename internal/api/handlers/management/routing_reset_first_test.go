@@ -11,6 +11,7 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/gin-gonic/gin"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
+	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
 	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
 )
 
@@ -18,12 +19,16 @@ func TestGetResetFirstInsights_RanksByRenewal(t *testing.T) {
 	t.Setenv("MANAGEMENT_PASSWORD", "")
 
 	manager := coreauth.NewManager(nil, nil, nil)
+	manager.RegisterExecutor(&refreshRecordExecutor{provider: "claude"})
+	manager.RegisterExecutor(&refreshRecordExecutor{provider: "codex"})
+	const model = "claude-reset-first-preview"
 	now := time.Now()
 	mk := func(id string, utilization string, resetIn time.Duration) *coreauth.Auth {
 		return &coreauth.Auth{
 			ID:       id,
 			FileName: id + ".json",
 			Provider: "claude",
+			Status:   coreauth.StatusActive,
 			Quota: coreauth.QuotaState{
 				ObservedAt: now,
 				Signals: map[string]string{
@@ -36,34 +41,75 @@ func TestGetResetFirstInsights_RanksByRenewal(t *testing.T) {
 	}
 	soon := mk("soon", "0.10", 2*24*time.Hour)
 	later := mk("later", "0.10", 6*24*time.Hour)
-	for _, auth := range []*coreauth.Auth{soon, later} {
+	// These credentials would outrank the real pool if the preview used a global list.
+	cooled := mk("cooled", "0", time.Hour)
+	cooled.Unavailable = true
+	cooled.NextRetryAfter = now.Add(time.Hour)
+	cooled.Quota.Exceeded = true
+	cooled.Quota.Reason = "credential_quota"
+	cooled.Quota.NextRecoverAt = cooled.NextRetryAfter
+	zero := mk("zero-weight", "0", time.Hour)
+	zero.Attributes = map[string]string{coreauth.AttributeWeight: "0", "priority": "100"}
+	otherProvider := mk("other-provider", "0", time.Hour)
+	otherProvider.Provider = "codex"
+	otherModel := mk("other-model", "0", time.Hour)
+	soon.Attributes = map[string]string{"priority": "1"}
+	later.Attributes = map[string]string{"priority": "1"}
+	for _, auth := range []*coreauth.Auth{soon, later, cooled, zero, otherProvider, otherModel, mk("lower-tier", "0", time.Hour)} {
+		registryModel := model
+		if auth == otherModel {
+			registryModel = model + "-other"
+		}
+		registry.GetGlobalRegistry().RegisterClient(auth.ID, auth.Provider, []*registry.ModelInfo{{ID: registryModel}})
+		t.Cleanup(func() { registry.GetGlobalRegistry().UnregisterClient(auth.ID) })
 		if _, errRegister := manager.Register(context.Background(), auth); errRegister != nil {
 			t.Fatalf("failed to register auth: %v", errRegister)
 		}
 	}
 
-	h := NewHandlerWithoutConfigFilePath(&config.Config{AuthDir: t.TempDir()}, manager)
-
-	rec := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(rec)
-	ctx.Request = httptest.NewRequest(http.MethodGet, "/v8/management/routing/reset-first/insights", nil)
-	h.GetResetFirstInsights(ctx)
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("expected status 200, got %d with body %s", rec.Code, rec.Body.String())
+	h := NewHandlerWithoutConfigFilePath(&config.Config{Routing: config.RoutingConfig{Strategy: "rf"}}, manager)
+	const path = "/v8/management/routing/reset-first/insights"
+	read := func(query string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		ctx, _ := gin.CreateTestContext(rec)
+		ctx.Request = httptest.NewRequest(http.MethodGet, path+query, nil)
+		h.GetResetFirstInsights(ctx)
+		return rec
 	}
-	var payload struct {
-		Window      string `json:"window"`
-		Credentials []struct {
-			AuthIndex string  `json:"auth_index"`
-			Label     string  `json:"label"`
-			Weight    int64   `json:"weight"`
-			Share     float64 `json:"share"`
-			Preferred bool    `json:"preferred"`
-		} `json:"credentials"`
+	type preview struct {
+		Strategy    string              `json:"strategy"`
+		Active      bool                `json:"active"`
+		Scoped      bool                `json:"scoped"`
+		Window      string              `json:"window"`
+		Credentials []resetFirstInsight `json:"credentials"`
 	}
-	if errUnmarshal := json.Unmarshal(rec.Body.Bytes(), &payload); errUnmarshal != nil {
-		t.Fatalf("invalid json: %v", errUnmarshal)
+	decode := func(query string) preview {
+		t.Helper()
+		rec := read(query)
+		var payload preview
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected status 200, got %d with body %s", rec.Code, rec.Body.String())
+		}
+		if errUnmarshal := json.Unmarshal(rec.Body.Bytes(), &payload); errUnmarshal != nil {
+			t.Fatalf("invalid json: %v", errUnmarshal)
+		}
+		return payload
+	}
+	if rec := read("?provider=claude"); rec.Code != http.StatusBadRequest {
+		t.Fatalf("missing model accepted: %d", rec.Code)
+	}
+	overview := decode("")
+	if overview.Scoped || len(overview.Credentials) != 7 {
+		t.Fatalf("unexpected unscoped overview: %+v", overview)
+	}
+	for _, credential := range overview.Credentials {
+		if credential.Preferred || credential.Weight != 0 || credential.Share != 0 {
+			t.Fatalf("unscoped credential has a traffic share: %+v", credential)
+		}
+	}
+	payload := decode("?provider=claude&model=" + model)
+	if !payload.Scoped || !payload.Active || payload.Strategy != "reset-first" {
+		t.Fatalf("unexpected routing configuration: %+v", payload)
 	}
 	if len(payload.Credentials) != 2 {
 		t.Fatalf("expected 2 credentials, got %d", len(payload.Credentials))

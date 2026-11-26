@@ -252,3 +252,72 @@ func TestResetFirstSkipsBlockedCredentials(t *testing.T) {
 		t.Fatalf("blocked credential must not be selected, got %v", counts)
 	}
 }
+
+// Check that absent, partial, and expired observations receive fresh requests.
+func TestResetFirstProbesUnobservedWindows(t *testing.T) {
+	now := time.Now()
+	known := claudeSubscriptionAuth("observed", 0.25, now.Add(30*time.Minute))
+	expired := claudeSubscriptionAuth("expired", 1, now.Add(-time.Hour))
+	expired.Attributes[AttributeWeight] = "3"
+	unknown := &Auth{ID: "new", Provider: "claude"}
+	partial := &Auth{ID: "partial", Provider: "claude", Quota: QuotaState{
+		Signals: map[string]string{"Anthropic-Ratelimit-Unified-7d-Utilization": "0.1"},
+	}}
+	sub := ResetFirstSubscriptionFor(expired, "7d", now)
+	if sub.HasUtil || sub.HasReset || sub.Status != "" {
+		t.Fatalf("expired window is still current: %+v", sub)
+	}
+	fallback := countPicks(t, NewResetFirstSelector(ResetFirstOptions{}), []*Auth{expired, unknown}, 40)
+	if fallback[expired.ID] != 30 || fallback[unknown.ID] != 10 {
+		t.Fatalf("expected configured weights after expiry, got %v", fallback)
+	}
+
+	counts := countPicks(t, NewResetFirstSelector(ResetFirstOptions{}), []*Auth{known, expired, unknown, partial}, 100)
+	for _, auth := range []*Auth{expired, unknown, partial} {
+		if counts[auth.ID] == 0 || counts[auth.ID] >= counts[known.ID] {
+			t.Fatalf("expected occasional picks for %s, got %v", auth.ID, counts)
+		}
+	}
+}
+
+// Verify both bare and affinity-wrapped reset-first through the normal manager route.
+func TestResetFirstSkipsZeroWeightBeforePriority(t *testing.T) {
+	for _, withAffinity := range []bool{false, true} {
+		t.Run(fmt.Sprintf("affinity=%t", withAffinity), func(t *testing.T) {
+			var selector Selector = NewResetFirstSelector(ResetFirstOptions{})
+			if withAffinity {
+				affinity := NewSessionAffinitySelector(selector)
+				t.Cleanup(affinity.Stop)
+				selector = affinity
+			}
+			manager := NewManager(nil, selector, nil)
+			manager.RegisterExecutor(schedulerTestExecutor{provider: "claude"})
+			for _, auth := range []*Auth{
+				{ID: "higher", Provider: "claude", Attributes: map[string]string{"priority": "10", AttributeWeight: "0"}},
+				{ID: "lower", Provider: "claude"},
+			} {
+				if _, errRegister := manager.Register(WithSkipPersist(t.Context()), auth); errRegister != nil {
+					t.Fatal(errRegister)
+				}
+			}
+			selected, _, _, errPick := manager.pickNextMixed(t.Context(), []string{"claude"}, "", cliproxyexecutor.Options{}, nil)
+			if errPick != nil || selected == nil || selected.ID != "lower" {
+				t.Fatalf("expected the eligible lower-priority credential, got %v, %v", selected, errPick)
+			}
+		})
+	}
+}
+
+// Keep rotation state bounded when credential IDs change on the same route.
+func TestResetFirstPrunesReplacedCredentials(t *testing.T) {
+	selector := NewResetFirstSelector(ResetFirstOptions{})
+	for i := range 2 * maxSmoothWeightedStateEntries {
+		auth := &Auth{ID: fmt.Sprint(i), Provider: "claude"}
+		if _, errPick := selector.Pick(t.Context(), "claude", "churn", cliproxyexecutor.Options{}, []*Auth{auth}); errPick != nil {
+			t.Fatal(errPick)
+		}
+	}
+	if got := len(selector.states["claude::churn"].current); got > maxSmoothWeightedStateEntries {
+		t.Fatalf("retained %d credential IDs", got)
+	}
+}

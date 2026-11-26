@@ -573,6 +573,20 @@ type QuotaExceeded struct {
 	AntigravityCredits bool `yaml:"antigravity-credits" json:"antigravity-credits"`
 }
 
+// CanonicalRoutingStrategy returns the effective routing strategy.
+func CanonicalRoutingStrategy(value string) string {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "weighted-round-robin", "weightedroundrobin", "wrr":
+		return "weighted-round-robin"
+	case "fill-first", "fillfirst", "ff":
+		return "fill-first"
+	case "reset-first", "resetfirst", "rf":
+		return "reset-first"
+	default:
+		return "round-robin"
+	}
+}
+
 // ResetFirstRouting configures the reset-first credential selection strategy.
 // Reset-first spreads load across subscriptions while preferring the one that
 // renews soonest, so quota is spent before it expires instead of being lost.

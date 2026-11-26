@@ -171,7 +171,7 @@ retain the corresponding business operation's fields.
 | `/server/latest-version` | GET | Get latest release information. |
 | `/requests/api-call` | POST | Make an authenticated upstream call. |
 | `/routing/cooldown/reset` | POST | Clear credential cooldown. |
-| `/routing/reset-first/insights` | GET | Preview reset-first ranking and traffic shares. |
+| `/routing/reset-first/insights` | GET | Preview reset-first quota and eligible routing shares. |
 | `/routing/model-definitions/<channel>` | GET | Get model definitions. |
 | `/observability/logs` | GET, DELETE | Read or clear application logs. |
 | `/observability/logs/errors` | GET | List error-log files. |
@@ -198,6 +198,12 @@ retain the corresponding business operation's fields.
 | `/plugins/store` | GET | List the plugin store (supports optional `?refresh=true` to bypass cached release checks). |
 | `/plugins/store/<id>/install` | POST | Install or update a plugin. |
 | `/plugins/<id>/quota` | GET, POST, DELETE | Read, fetch, or reset plugin quota. |
+
+Reset-first insights returns observed quota windows by default. Pass both
+`provider` (one provider or comma-separated providers) and `model` (the requested
+model ID or alias) to see the highest eligible priority tier and its estimated
+selection shares. This previews a local request without a session binding or
+request-specific policy. Reading it leaves selector state untouched.
 
 ## OAuth
 

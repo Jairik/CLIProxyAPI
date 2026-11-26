@@ -102,7 +102,7 @@
 
   button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
 
-  .app { display: grid; grid-template-columns: 216px 1fr; height: 100vh; }
+  .app { display: grid; grid-template-columns: 216px minmax(0, 1fr); height: 100vh; height: 100dvh; }
 
   .sidebar {
     background: var(--bg-elev);
@@ -137,6 +137,8 @@
     flex: none;
   }
 
+  .nav { display: flex; flex-direction: column; gap: 2px; }
+
   .nav-item {
     display: flex;
     align-items: center;
@@ -168,7 +170,7 @@
   .status-dot.online { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
   .status-dot.offline { background: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
 
-  .main { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 
   .topbar {
     display: flex; align-items: center; gap: 12px;
@@ -223,6 +225,7 @@
   .card-head .hint { font-size: 12px; color: var(--text-faint); }
   .card-body { padding: 16px; }
   .card-body.tight { padding: 0; }
+  .table-scroll { overflow-x: auto; }
 
   .grid { display: grid; gap: 14px; }
   .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -318,7 +321,7 @@
     display: grid; place-items: center; z-index: 100; backdrop-filter: blur(6px);
   }
 
-  .login-card { width: 360px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+  .login-card { width: min(360px, calc(100% - 28px)); background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 22px; display: flex; flex-direction: column; gap: 14px; }
   .login-card h2 { margin: 0; font-size: 15px; }
   .login-card p { margin: 0; font-size: 12.5px; color: var(--text-faint); }
 
@@ -333,7 +336,7 @@
   .theme-swatch[data-theme="paper"] { background: linear-gradient(135deg, #ffffff, #5b57d1); }
   .theme-swatch[data-theme="forest"] { background: linear-gradient(135deg, #0b1210, #34b38a); }
 
-    .hint-line { font-size: 12px; color: var(--text-faint); }
+  .hint-line { font-size: 12px; color: var(--text-faint); }
   .mono { font-family: var(--mono); font-size: 12px; }
   .hidden { display: none !important; }
 
@@ -343,18 +346,27 @@
   .kv .k { color: var(--text-faint); }
   .kv .v { color: var(--text-dim); }
 
-    @media (max-width: 1024px) {
-    .app { grid-template-columns: 64px 1fr; }
-    .brand span, .nav-item span:not(.dot) { display: none; }
-    .nav-item { justify-content: center; }
-    .sidebar-footer .conn span:last-child { display: none; }
+  @media (max-width: 1024px) {
+    .app { grid-template-columns: 174px minmax(0, 1fr); }
     .grid.cols-3, .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
+  /* Keep navigation labels visible and scroll wide tables within their cards. */
   @media (max-width: 720px) {
+    .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .sidebar { padding: 8px 10px; border-right: 0; border-bottom: 1px solid var(--border); }
+    .sidebar .brand, .sidebar-footer .theme-picker { display: none; }
+    .nav { flex-direction: row; overflow-x: auto; }
+    .nav-item { flex: none; width: auto; white-space: nowrap; }
+    .nav-item .dot { display: none; }
+    .sidebar-footer { margin-top: 0; padding: 0 8px; border-top: 0; }
+    .sidebar-footer .conn { padding: 3px 0 0; }
+    .topbar, .card-head, .cred-top { flex-wrap: wrap; }
+    .topbar { gap: 8px; padding: 10px 14px; }
     .grid.cols-2, .grid.cols-3, .grid.cols-4 { grid-template-columns: minmax(0, 1fr); }
     .kv { grid-template-columns: minmax(0, 1fr); }
     .content { padding: 14px; }
+    .toast { max-width: calc(100vw - 36px); }
   }
 </style>
 </head>
@@ -365,12 +377,14 @@
       <div class="brand-mark">CP</div>
       <span>CLIProxy Console</span>
     </div>
-    <button class="nav-item active" data-view="overview"><span class="dot"></span>Overview</button>
-    <button class="nav-item" data-view="subscriptions"><span class="dot"></span>Subscriptions</button>
-    <button class="nav-item" data-view="routing"><span class="dot"></span>Routing</button>
-    <button class="nav-item" data-view="keys"><span class="dot"></span>Client keys</button>
-    <button class="nav-item" data-view="activity"><span class="dot"></span>Activity</button>
-    <button class="nav-item" data-view="settings"><span class="dot"></span>Settings</button>
+    <nav class="nav" aria-label="Console">
+      <button class="nav-item active" data-view="overview"><span class="dot"></span>Overview</button>
+      <button class="nav-item" data-view="subscriptions"><span class="dot"></span>Subscriptions</button>
+      <button class="nav-item" data-view="routing"><span class="dot"></span>Routing</button>
+      <button class="nav-item" data-view="keys"><span class="dot"></span>Client keys</button>
+      <button class="nav-item" data-view="activity"><span class="dot"></span>Activity</button>
+      <button class="nav-item" data-view="settings"><span class="dot"></span>Settings</button>
+    </nav>
     <div class="sidebar-footer">
       <div class="conn"><span class="status-dot" id="connDot"></span><span id="connText">Not connected</span></div>
       <div class="theme-picker" style="margin-top:8px">
@@ -427,15 +441,16 @@ const state = {
   key: "",
   view: "overview",
   config: null,
+  configETag: "",
   credentials: [],
   insights: null,
-  usage: null,
-  logs: null,
+  preview: { providers: "claude", model: "", data: null },
   autoRefresh: false,
   observedAt: null,
 };
 
 let toastSeq = 0;
+let loadSequence = 0;
 
 function toast(message, kind) {
   const wrap = document.getElementById("toasts");
@@ -464,7 +479,7 @@ function escapeHTML(value) {
     .replace(/"/g, "&quot;");
 }
 
-async function api(path, options) {
+async function api(path, options, includeETag = false) {
   const opts = Object.assign({ method: "GET" }, options || {});
   opts.headers = Object.assign({ "Authorization": "Bearer " + state.key }, opts.headers || {});
   if (opts.body != null && typeof opts.body !== "string") {
@@ -484,7 +499,7 @@ async function api(path, options) {
     err.data = data;
     throw err;
   }
-  return data;
+  return includeETag ? { data, etag: res.headers.get("ETag") } : data;
 }
 
 function setConnected(online, label) {
@@ -547,6 +562,7 @@ function quotaWindows(quota) {
     if (!utilRaw && !resetRaw && !status) continue;
     const util = parseFloat(utilRaw);
     const resetAt = resetRaw ? new Date(parseInt(resetRaw, 10) * 1000) : null;
+    if (resetAt && resetAt.getTime() <= Date.now()) continue;
     out.push({
       window,
       utilization: isFinite(util) ? util : null,
@@ -593,9 +609,9 @@ function emptyCard(message) {
 function renderOverview(root) {
   const creds = state.credentials || [];
   const activeCreds = creds.filter((c) => !c.disabled);
-  const strategy = state.config && state.config.routing ? (state.config.routing.strategy || "round-robin") : "unknown";
+  const strategy = state.insights?.strategy || state.config?.routing?.strategy || "round-robin";
   const affinity = state.config && state.config.routing ? !!state.config.routing["session-affinity"] : false;
-  const providerCounts = {};
+  const providerCounts = Object.create(null);
   for (const cred of creds) {
     const key = cred.provider || "unknown";
     providerCounts[key] = (providerCounts[key] || 0) + 1;
@@ -629,11 +645,11 @@ function renderOverview(root) {
   }).join("");
 
   root.innerHTML = `
-    <div class="grid cols-3">${cards.join("")}</div>
+    <div class="grid cols-${cards.length}">${cards.join("")}</div>
     <div class="card">
       <div class="card-head"><h2>Subscriptions at a glance</h2><span class="spacer"></span><span class="hint">${escapeHTML(state.observedAt ? "observed " + fmtDate(state.observedAt) : "")}</span></div>
-      <div class="card-body tight">
-        ${rows ? `<table class="table"><thead><tr><th>Account</th><th>Provider</th><th>Usage windows</th><th>Success</th><th>Failed</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="empty">No credentials yet. Add one under Subscriptions.</div>`}
+      <div class="card-body tight table-scroll">
+        ${rows ? `<table class="table"><thead><tr><th>Account</th><th>Provider</th><th>Usage windows</th><th>Success</th><th>Failed</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="empty">No credentials found.</div>`}
       </div>
     </div>
   `;
@@ -669,7 +685,7 @@ function renderSubscriptions(root) {
           <span class="spacer" style="flex:1"></span>
           ${statusBadge}
           <label class="toggle" title="Enable or disable this credential">
-            <input type="checkbox" data-cred-toggle="${escapeHTML(cred.name)}" ${cred.disabled ? "" : "checked"} />
+            <input type="checkbox" data-cred-toggle="${escapeHTML(cred.name)}" data-auth-index="${escapeHTML(cred.auth_index || "")}" aria-label="Enable ${escapeHTML(cred.label || cred.name)}" ${cred.disabled ? "" : "checked"} />
             <span class="track"></span>
           </label>
           <button class="btn sm" data-cred-reset="${escapeHTML(cred.auth_index || "")}">Reset cooldown</button>
@@ -699,7 +715,7 @@ function renderSubscriptions(root) {
       const name = el.dataset.credToggle;
       const disabled = !el.checked;
       try {
-        await api("/v8/management/credentials/status", { method: "PATCH", body: { name, disabled } });
+        await api("/v8/management/credentials/status", { method: "PATCH", body: { name, auth_index: el.dataset.authIndex, disabled } });
         toast(name + (disabled ? " disabled" : " enabled"), "ok");
         await loadAll();
       } catch (err) {
@@ -731,8 +747,16 @@ function renderSubscriptions(root) {
     refresh.addEventListener("click", async () => {
       refresh.disabled = true;
       try {
-        await api("/v8/management/credentials/refresh", { method: "POST", body: { all: true } });
-        toast("Refresh started", "ok");
+        const result = await api("/v8/management/credentials/refresh", { method: "POST", body: { all: true } });
+        const results = result.results || [];
+        const failed = results.filter((item) => !item.success);
+        if (failed.length) {
+          const first = failed[0].error;
+          const summary = "Refreshed " + (results.length - failed.length) + " of " + results.length + " credentials.";
+          toast(first ? summary + " " + first : summary, "err");
+        } else {
+          toast(results.length ? "Refreshed " + results.length + " credentials" : "No credentials support token refresh", "ok");
+        }
         await loadAll();
       } catch (err) {
         toast(err.message, "err");
@@ -755,10 +779,10 @@ async function saveRouting(partial) {
 
 function renderRouting(root) {
   const routing = (state.config && state.config.routing) || {};
-  const strategy = routing.strategy || "round-robin";
+  const strategy = state.insights?.strategy || routing.strategy || "round-robin";
   const resetFirst = routing["reset-first"] || {};
-  const window = resetFirst.window || "7d";
-  const minWeight = resetFirst["min-weight"] || 1;
+  const window = state.insights?.window || resetFirst.window || "7d";
+  const minWeight = state.insights?.min_weight || resetFirst["min-weight"] || 1;
   const affinity = !!routing["session-affinity"];
   const affinityTTL = routing["session-affinity-ttl"] || "1h";
   const rebind = routing["session-affinity-rebind-on"] || "any";
@@ -770,8 +794,9 @@ function renderRouting(root) {
     { id: "reset-first", name: "Reset first", desc: "Prefer whichever subscription renews soonest while spreading load." },
   ];
 
-  const insightRows = (state.insights && state.insights.credentials || []).map((c) => {
-    const share = c.share ? Math.round(c.share * 100) : 0;
+  const insightRows = (state.preview.data?.credentials || []).map((c) => {
+    const share = c.share * 100;
+    const shareLabel = share > 0 && share < 0.1 ? "&lt;0.1" : Number(share.toFixed(1));
     const util = c.has_utilization ? pct(c.utilization) : "unknown";
     const reset = c.has_reset ? fmtDuration(c.reset_in_seconds) : "no reset";
     return `<tr>
@@ -781,7 +806,7 @@ function renderRouting(root) {
       <td class="num">${escapeHTML(reset)}</td>
       <td class="num">${escapeHTML(String(c.weight))}</td>
       <td style="width:160px"><div class="bar"><span style="width:${Math.min(100, share)}%"></span></div></td>
-      <td class="num">${share}%</td>
+      <td class="num">${shareLabel}%</td>
     </tr>`;
   }).join("");
 
@@ -840,23 +865,35 @@ function renderRouting(root) {
           </div>
           <div class="field">
             <label for="rfMinWeight">Minimum weight</label>
-            <input type="number" id="rfMinWeight" min="1" value="${escapeHTML(String(minWeight))}" />
+            <input type="number" id="rfMinWeight" min="1" max="1000000" value="${escapeHTML(String(minWeight))}" />
             <span class="desc">Floor for an exhausted subscription.</span>
           </div>
           <div class="field" style="align-self:end">
             <button class="btn primary" id="saveResetFirst">Save reset-first</button>
           </div>
         </div>
-        <div class="hint-line">Score = remaining headroom ÷ time until renewal. The credential closest to renewing with headroom left gets the largest share; a fully used credential is deprioritized but stays as a last resort.</div>
+        <div class="hint-line">Score = remaining headroom ÷ time until renewal. The highest score gets the largest share. Accounts without current quota readings get occasional picks so they can report their new window.</div>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-head"><h2>Routing preview</h2><span class="spacer"></span><span class="hint">read-only</span><button class="btn sm" id="refreshInsights">Recalculate</button></div>
-      <div class="card-body tight">
+      <div class="card-head"><h2>Routing preview</h2><span class="spacer"></span><span class="hint">New and unbound requests</span></div>
+      <form class="card-body grid cols-3" id="previewForm">
+        <div class="field">
+          <label for="previewProviders">Providers</label>
+          <input type="text" id="previewProviders" value="${escapeHTML(state.preview.providers)}" required />
+          <span class="desc">Use commas for multiple providers.</span>
+        </div>
+        <div class="field">
+          <label for="previewModel">Requested model</label>
+          <input type="text" id="previewModel" value="${escapeHTML(state.preview.model)}" placeholder="Model ID or alias" required />
+        </div>
+        <div class="field" style="align-self:center;justify-self:start"><button class="btn sm" type="submit">Preview routing</button></div>
+      </form>
+      <div class="card-body tight table-scroll" aria-live="polite">
         ${insightRows
-          ? `<table class="table"><thead><tr><th>Account</th><th></th><th>Used</th><th>Renews in</th><th>Weight</th><th>Share</th><th></th></tr></thead><tbody>${insightRows}</tbody></table>`
-          : '<div class="empty">No subscription data to rank yet.</div>'}
+          ? `<table class="table"><thead><tr><th>Account</th><th></th><th>Used</th><th>Renews in</th><th>Weight</th><th colspan="2">Estimated share</th></tr></thead><tbody>${insightRows}</tbody></table>`
+          : `<div class="empty">${state.preview.data ? "No eligible credentials for this request." : "Enter a provider and model to see eligible credentials and estimated shares."}</div>`}
       </div>
     </div>
   `;
@@ -874,28 +911,68 @@ function renderRouting(root) {
   });
 
   document.getElementById("saveResetFirst").addEventListener("click", () => {
+    const minWeight = document.getElementById("rfMinWeight");
+    if (!minWeight.reportValidity()) return;
     saveRouting({
       "reset-first": {
         window: document.getElementById("rfWindow").value,
-        "min-weight": parseInt(document.getElementById("rfMinWeight").value, 10) || 1,
+        "min-weight": Number(minWeight.value) || 1,
       },
     });
   });
 
-  document.getElementById("refreshInsights").addEventListener("click", async () => {
+  document.getElementById("previewForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const key = state.key;
+    const providers = document.getElementById("previewProviders").value.trim();
+    const model = document.getElementById("previewModel").value.trim();
+    if (!providers || !model) return;
+    const preview = { providers, model, data: null };
+    state.preview = preview;
     try {
-      state.insights = await api("/v8/management/routing/reset-first/insights");
+      const data = await fetchRoutingPreview(preview);
+      if (state.key !== key || state.preview !== preview) return;
+      preview.data = data;
       renderShell();
     } catch (err) {
-      toast(err.message, "err");
+      if (state.key === key && state.preview === preview) {
+        renderShell();
+        toast(err.message, "err");
+      }
     }
   });
+}
+
+function fetchRoutingPreview(preview) {
+  const query = new URLSearchParams({ provider: preview.providers, model: preview.model });
+  return api("/v8/management/routing/reset-first/insights?" + query);
+}
+
+// A key edit must use the same ETag as the list the operator saw.
+async function saveKeys(keys, etag, message) {
+  if (!etag) {
+    toast("Refresh the client key list before editing.", "err");
+    return;
+  }
+  try {
+    await api("/v8/management/config/access/api-keys", { method: "PUT", headers: { "If-Match": etag }, body: keys });
+    toast(message, "ok");
+    await loadAll();
+  } catch (err) {
+    if (err.status === 412 || err.status === 409) {
+      toast("The configuration changed. Review the refreshed keys before retrying.", "err");
+      await loadAll();
+    } else {
+      toast(err.message, "err");
+    }
+  }
 }
 
 function renderKeys(root) {
   const cfg = state.config || {};
   const access = cfg.access || {};
   const keys = access["api-keys"] || [];
+  const etag = state.configETag;
   const rows = keys.map((key, index) => `
     <tr>
       <td class="mono">${escapeHTML(key)}</td>
@@ -906,7 +983,7 @@ function renderKeys(root) {
   root.innerHTML = `
     <div class="card">
       <div class="card-head"><h2>Client API keys</h2><span class="spacer"></span><span class="hint">Clients use these against /v1</span></div>
-      <div class="card-body tight">
+      <div class="card-body tight table-scroll">
         ${rows ? `<table class="table"><thead><tr><th>Key</th><th>#</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">No client keys configured.</div>'}
       </div>
       <div class="card-body" style="border-top:1px solid var(--border)">
@@ -923,22 +1000,14 @@ function renderKeys(root) {
     const value = document.getElementById("newKey").value.trim();
     if (!value) return;
     if (keys.includes(value)) { toast("Key already present", "err"); return; }
-    try {
-      await api("/v8/management/config/access/api-keys", { method: "PUT", body: keys.concat([value]) });
-      toast("Key added", "ok");
-      await loadAll();
-    } catch (err) { toast(err.message, "err"); }
+    await saveKeys(keys.concat([value]), etag, "Key added");
   });
 
   document.querySelectorAll("[data-key-remove]").forEach((el) => {
     el.addEventListener("click", async () => {
       const index = parseInt(el.dataset.keyRemove, 10);
       const next = keys.filter((_, i) => i !== index);
-      try {
-        await api("/v8/management/config/access/api-keys", { method: "PUT", body: next });
-        toast("Key removed", "ok");
-        await loadAll();
-      } catch (err) { toast(err.message, "err"); }
+      await saveKeys(next, etag, "Key removed");
     });
   });
 }
@@ -960,7 +1029,7 @@ function renderActivity(root) {
   root.innerHTML = `
     <div class="card">
       <div class="card-head"><h2>Recent request buckets</h2><span class="spacer"></span><span class="hint">from in-memory usage</span></div>
-      <div class="card-body tight scroll-box">
+      <div class="card-body tight scroll-box table-scroll">
         ${rows ? `<table class="table"><thead><tr><th>Window</th><th>Account</th><th>Success</th><th>Failed</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">No recent traffic recorded.</div>'}
       </div>
     </div>
@@ -1009,20 +1078,28 @@ function renderSettings(root) {
 /* ---------- data loading ---------- */
 
 async function loadAll() {
-  if (!state.key) return;
+  const key = state.key;
+  if (!key) return;
+  const sequence = ++loadSequence;
+  const preview = state.preview;
   try {
-    const [config, credentials, insights] = await Promise.all([
-      api("/v8/management/config"),
+    const [config, credentials, insights, previewData] = await Promise.all([
+      api("/v8/management/config", undefined, true),
       api("/v8/management/credentials"),
       api("/v8/management/routing/reset-first/insights").catch(() => null),
+      preview.model && fetchRoutingPreview(preview).catch(() => preview.data),
     ]);
-    state.config = config;
-    state.credentials = (credentials && credentials.files) || [];
-    state.observedAt = credentials && credentials.observed_at;
+    if (sequence !== loadSequence || state.key !== key) return;
+    state.config = config.data;
+    state.configETag = config.etag;
+    state.credentials = credentials?.files || [];
+    state.observedAt = credentials?.observed_at;
     state.insights = insights;
+    if (state.preview === preview && previewData) preview.data = previewData;
     setConnected(true, "Connected");
     renderShell();
   } catch (err) {
+    if (sequence !== loadSequence || state.key !== key) return;
     if (err.status === 401 || err.status === 403) {
       setConnected(false, "Unauthorized");
       showLogin("Management key rejected.");
@@ -1054,6 +1131,7 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
   try {
     await api("/v8/management/config");
     sessionStorage.setItem("cpa.console.key", value);
+    document.getElementById("keyInput").value = "";
     hideLogin();
     setConnected(true, "Connected");
     await loadAll();
@@ -1069,6 +1147,9 @@ document.getElementById("logoutBtn").addEventListener("click", () => {
   state.key = "";
   sessionStorage.removeItem("cpa.console.key");
   state.config = null;
+  state.configETag = "";
+  state.insights = null;
+  state.preview = { providers: "claude", model: "", data: null };
   state.credentials = [];
   document.getElementById("viewRoot").innerHTML = "";
   setConnected(false, "Not connected");

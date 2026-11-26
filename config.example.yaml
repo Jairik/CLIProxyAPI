@@ -239,7 +239,8 @@ routing:
   # highest score wins, and smooth weighted round robin splits traffic by that score,
   # so the credential that renews soonest with headroom left is used hardest and
   # traffic moves away as its headroom drops. Requires no extra configuration beyond
-  # strategy: "reset-first". Session affinity still applies and is recommended.
+  # strategy: "reset-first". New or renewed subscriptions receive enough requests
+  # to learn their current quota. Session affinity applies before scoring.
   reset-first:
     # Subscription window that drives priority: "7d" (weekly renewal, default) or "5h".
     window: "7d"

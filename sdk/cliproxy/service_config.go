@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	internalconfig "github.com/router-for-me/CLIProxyAPI/v8/internal/config"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/runtime/executor/helps"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/watcher/synthesizer"
@@ -61,8 +62,7 @@ type routingRuntimeState struct {
 	sessionAffinityTTL       time.Duration
 	sessionAffinitySubagents bool
 	sessionAffinityRebindOn  string
-	resetFirstWindow         string
-	resetFirstMinWeight      int64
+	resetFirst               coreauth.ResetFirstOptions
 }
 
 func normalizedRoutingRuntimeState(cfg *config.Config) routingRuntimeState {
@@ -76,19 +76,13 @@ func normalizedRoutingRuntimeState(cfg *config.Config) routingRuntimeState {
 		return state
 	}
 
-	switch strings.ToLower(strings.TrimSpace(cfg.Routing.Strategy)) {
-	case "weighted-round-robin", "weightedroundrobin", "wrr":
-		state.strategy = "weighted-round-robin"
-	case "fill-first", "fillfirst", "ff":
-		state.strategy = "fill-first"
-	case "reset-first", "resetfirst", "rf":
-		state.strategy = "reset-first"
+	state.strategy = internalconfig.CanonicalRoutingStrategy(cfg.Routing.Strategy)
+	if state.strategy == "reset-first" {
+		state.resetFirst = (coreauth.ResetFirstOptions{
+			Window:    cfg.Routing.ResetFirst.Window,
+			MinWeight: cfg.Routing.ResetFirst.MinWeight,
+		}).Normalized()
 	}
-	state.resetFirstWindow = coreauth.ResetFirstWindowSevenDay
-	if window := strings.ToLower(strings.TrimSpace(cfg.Routing.ResetFirst.Window)); window == coreauth.ResetFirstWindowFiveHour {
-		state.resetFirstWindow = coreauth.ResetFirstWindowFiveHour
-	}
-	state.resetFirstMinWeight = cfg.Routing.ResetFirst.MinWeight
 	state.sessionAffinity = cfg.Routing.SessionAffinity
 	if ttl := strings.TrimSpace(cfg.Routing.SessionAffinityTTL); ttl != "" {
 		if parsed, errParse := time.ParseDuration(ttl); errParse == nil && parsed > 0 {
@@ -128,10 +122,7 @@ func newRoutingSelectorWithExisting(state routingRuntimeState, existing coreauth
 	case "fill-first":
 		selector = &coreauth.FillFirstSelector{}
 	case "reset-first":
-		selector = coreauth.NewResetFirstSelector(coreauth.ResetFirstOptions{
-			Window:    state.resetFirstWindow,
-			MinWeight: state.resetFirstMinWeight,
-		})
+		selector = coreauth.NewResetFirstSelector(state.resetFirst)
 	default:
 		selector = &coreauth.RoundRobinSelector{}
 	}
@@ -283,6 +274,26 @@ func (s *Service) applyConfigRuntime(ctx context.Context, commit configCommit, s
 	return ctx.Err() == nil
 }
 
+// applyRoutingSelector updates reset-first tuning in place so live sessions keep their bindings.
+func (s *Service) applyRoutingSelector(cfg *config.Config) {
+	state := normalizedRoutingRuntimeState(cfg)
+	if s.appliedRoutingState != nil && *s.appliedRoutingState == state {
+		return
+	}
+	existing := s.coreManager.Selector()
+	if s.appliedRoutingState != nil {
+		previous := *s.appliedRoutingState
+		previous.resetFirst = state.resetFirst
+		if resetFirst := coreauth.UnwrapResetFirstSelector(existing); previous == state && resetFirst != nil {
+			resetFirst.UpdateOptions(state.resetFirst)
+			s.appliedRoutingState = &state
+			return
+		}
+	}
+	s.coreManager.SetSelector(newRoutingSelectorWithExisting(state, existing))
+	s.appliedRoutingState = &state
+}
+
 func (s *Service) applyManagerConfig(ctx context.Context, commit configCommit) bool {
 	if s == nil || s.coreManager == nil || commit.cfg == nil {
 		return s != nil && commit.cfg != nil
@@ -293,11 +304,7 @@ func (s *Service) applyManagerConfig(ctx context.Context, commit configCommit) b
 	if errContext := ctx.Err(); errContext != nil {
 		return false
 	}
-	routingState := normalizedRoutingRuntimeState(commit.cfg)
-	if s.appliedRoutingState == nil || *s.appliedRoutingState != routingState {
-		s.coreManager.SetSelector(newRoutingSelectorWithExisting(routingState, s.coreManager.Selector()))
-		s.appliedRoutingState = &routingState
-	}
+	s.applyRoutingSelector(commit.cfg)
 	s.applyRetryConfig(commit.cfg)
 	store := s.resolveCooldownStateStore(commit.cfg)
 	if !s.coreManager.ApplyConfigWithCooldownStateStore(ctx, commit.cfg, store) {
