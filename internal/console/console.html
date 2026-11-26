@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CLIProxy Console</title>
+<style>
+  :root {
+    --bg: #08090a;
+    --bg-elev: #101113;
+    --bg-elev-2: #16181b;
+    --bg-hover: #1b1e22;
+    --border: #23262b;
+    --border-strong: #2f3339;
+    --text: #f7f8f8;
+    --text-dim: #b4bcc6;
+    --text-faint: #7c848f;
+    --accent: #5e6ad2;
+    --accent-hover: #6e7ae0;
+    --accent-soft: rgba(94, 106, 210, 0.14);
+    --ok: #4cb782;
+    --ok-soft: rgba(76, 183, 130, 0.14);
+    --warn: #f2c94c;
+    --warn-soft: rgba(242, 201, 76, 0.14);
+    --bad: #eb5757;
+    --bad-soft: rgba(235, 87, 87, 0.14);
+    --radius: 8px;
+    --radius-sm: 6px;
+    --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  :root[data-theme="midnight"] {
+    --bg: #0a0f1a;
+    --bg-elev: #101827;
+    --bg-elev-2: #152033;
+    --bg-hover: #1b283d;
+    --border: #1f2b3f;
+    --border-strong: #2b3a52;
+    --text: #f2f6fc;
+    --text-dim: #a9b6c9;
+    --text-faint: #718096;
+    --accent: #3b82f6;
+    --accent-hover: #5b9bf8;
+    --accent-soft: rgba(59, 130, 246, 0.16);
+  }
+
+  :root[data-theme="paper"] {
+    --bg: #f7f7f5;
+    --bg-elev: #ffffff;
+    --bg-elev-2: #f1f1ee;
+    --bg-hover: #ecebe7;
+    --border: #e2e1dc;
+    --border-strong: #d2d1cb;
+    --text: #191b1f;
+    --text-dim: #575d66;
+    --text-faint: #8b9198;
+    --accent: #5b57d1;
+    --accent-hover: #4a46c2;
+    --accent-soft: rgba(91, 87, 209, 0.1);
+    --ok: #2f9e6b;
+    --ok-soft: rgba(47, 158, 107, 0.12);
+    --warn: #b8801a;
+    --warn-soft: rgba(184, 128, 26, 0.12);
+    --bad: #cf3b3b;
+    --bad-soft: rgba(207, 59, 59, 0.1);
+    --shadow: 0 8px 28px rgba(20, 20, 20, 0.12);
+  }
+
+  :root[data-theme="forest"] {
+    --bg: #0b1210;
+    --bg-elev: #101a16;
+    --bg-elev-2: #15231d;
+    --bg-hover: #1b2c24;
+    --border: #1f3129;
+    --border-strong: #2b4237;
+    --text: #f0f7f3;
+    --text-dim: #a9c2b6;
+    --text-faint: #759184;
+    --accent: #34b38a;
+    --accent-hover: #45c79c;
+    --accent-soft: rgba(52, 179, 138, 0.15);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13.5px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+
+  .app { display: grid; grid-template-columns: 216px 1fr; height: 100vh; }
+
+  .sidebar {
+    background: var(--bg-elev);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 14px 10px;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 4px 8px 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-size: 14px;
+  }
+
+  .brand-mark {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    flex: none;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 9px;
+    border-radius: var(--radius-sm);
+    color: var(--text-dim);
+    background: none;
+    border: none;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .nav-item:hover { background: var(--bg-hover); color: var(--text); }
+  .nav-item.active { background: var(--accent-soft); color: var(--text); }
+  .nav-item .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.5; flex: none; }
+  .nav-item.active .dot { opacity: 1; background: var(--accent); }
+
+  .sidebar-footer { margin-top: auto; padding: 10px 8px 0; border-top: 1px solid var(--border); }
+
+  .conn {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--text-faint); padding: 6px 0;
+  }
+
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); flex: none; }
+  .status-dot.online { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .status-dot.offline { background: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
+
+  .main { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+
+  .topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-elev);
+    flex: none;
+  }
+
+  .topbar h1 { font-size: 14px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  .topbar .spacer { flex: 1; }
+
+  .content { flex: 1; overflow-y: auto; padding: 20px; }
+  .content-inner { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elev-2);
+    color: var(--text-dim);
+    cursor: pointer;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+
+  .btn:hover { background: var(--bg-hover); color: var(--text); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn.danger { color: var(--bad); border-color: var(--border-strong); }
+  .btn.danger:hover { background: var(--bad-soft); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.sm { padding: 4px 9px; font-size: 12px; }
+
+  .card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .card-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-head h2 { font-size: 13px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  .card-head .spacer { flex: 1; }
+  .card-head .hint { font-size: 12px; color: var(--text-faint); }
+  .card-body { padding: 16px; }
+  .card-body.tight { padding: 0; }
+
+  .grid { display: grid; gap: 14px; }
+  .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  .stat { padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); }
+  .stat .label { font-size: 11.5px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+  .stat .value { font-size: 20px; font-weight: 600; margin-top: 6px; letter-spacing: -0.02em; }
+  .stat .sub { font-size: 12px; color: var(--text-faint); margin-top: 3px; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; color: var(--text-dim); font-weight: 500; }
+  .field .desc { font-size: 11.5px; color: var(--text-faint); }
+
+  input[type="text"], input[type="password"], input[type="number"], select {
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    outline: none;
+    width: 100%;
+  }
+
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row.wrap { flex-wrap: wrap; }
+
+  .toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+  .toggle input { display: none; }
+  .toggle .track {
+    width: 32px; height: 18px; border-radius: 999px; background: var(--border-strong);
+    position: relative; transition: background 0.15s; flex: none;
+  }
+  .toggle .track::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    transition: transform 0.15s;
+  }
+  .toggle input:checked + .track { background: var(--accent); }
+  .toggle input:checked + .track::after { transform: translateX(14px); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600;
+    background: var(--bg-elev-2); color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+
+  .badge.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+  .badge.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+  .badge.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+
+  .cred { border-bottom: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .cred:last-child { border-bottom: none; }
+  .cred-top { display: flex; align-items: center; gap: 10px; }
+  .cred-name { font-weight: 600; }
+  .cred-meta { font-size: 12px; color: var(--text-faint); }
+
+  .meter { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .meter-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; }
+  .meter-top .k { color: var(--text-faint); font-weight: 600; }
+  .meter-top .v { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; border-radius: 999px; background: var(--bg-elev-2); overflow: hidden; }
+  .bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.3s; }
+  .bar > span.ok { background: var(--ok); }
+  .bar > span.warn { background: var(--warn); }
+  .bar > span.bad { background: var(--bad); }
+
+  .table { width: 100%; border-collapse: collapse; }
+  .table th, .table td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+  .table th { color: var(--text-faint); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .table tr:last-child td { border-bottom: none; }
+  .table td.num { font-variant-numeric: tabular-nums; }
+
+  .empty { padding: 28px 16px; text-align: center; color: var(--text-faint); font-size: 13px; }
+
+  .toast-wrap { position: fixed; bottom: 18px; right: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+  .toast {
+    background: var(--bg-elev-2); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm); padding: 9px 13px; font-size: 12.5px;
+    box-shadow: var(--shadow); min-width: 220px; max-width: 340px;
+  }
+  .toast.err { border-color: var(--bad); color: var(--bad); }
+  .toast.ok { border-color: var(--ok); }
+
+  .overlay {
+    position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) 82%, transparent);
+    display: grid; place-items: center; z-index: 100; backdrop-filter: blur(6px);
+  }
+
+  .login-card { width: 360px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+  .login-card h2 { margin: 0; font-size: 15px; }
+  .login-card p { margin: 0; font-size: 12.5px; color: var(--text-faint); }
+
+  .theme-picker { display: flex; gap: 6px; }
+  .theme-swatch {
+    width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border-strong);
+    cursor: pointer; padding: 0;
+  }
+  .theme-swatch.active { box-shadow: 0 0 0 2px var(--accent); }
+  .theme-swatch[data-theme="linear"] { background: linear-gradient(135deg, #08090a, #5e6ad2); }
+  .theme-swatch[data-theme="midnight"] { background: linear-gradient(135deg, #0a0f1a, #3b82f6); }
+  .theme-swatch[data-theme="paper"] { background: linear-gradient(135deg, #ffffff, #5b57d1); }
+  .theme-swatch[data-theme="forest"] { background: linear-gradient(135deg, #0b1210, #34b38a); }
+
+    .hint-line { font-size: 12px; color: var(--text-faint); }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .hidden { display: none !important; }
+
+  .scroll-box { max-height: 320px; overflow-y: auto; }
+
+  .kv { display: grid; grid-template-columns: 160px 1fr; gap: 8px 14px; font-size: 12.5px; }
+  .kv .k { color: var(--text-faint); }
+  .kv .v { color: var(--text-dim); }
+
+    @media (max-width: 1024px) {
+    .app { grid-template-columns: 64px 1fr; }
+    .brand span, .nav-item span:not(.dot) { display: none; }
+    .nav-item { justify-content: center; }
+    .sidebar-footer .conn span:last-child { display: none; }
+    .grid.cols-3, .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 720px) {
+    .grid.cols-2, .grid.cols-3, .grid.cols-4 { grid-template-columns: minmax(0, 1fr); }
+    .kv { grid-template-columns: minmax(0, 1fr); }
+    .content { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">CP</div>
+      <span>CLIProxy Console</span>
+    </div>
+    <button class="nav-item active" data-view="overview"><span class="dot"></span>Overview</button>
+    <button class="nav-item" data-view="subscriptions"><span class="dot"></span>Subscriptions</button>
+    <button class="nav-item" data-view="routing"><span class="dot"></span>Routing</button>
+    <button class="nav-item" data-view="keys"><span class="dot"></span>Client keys</button>
+    <button class="nav-item" data-view="activity"><span class="dot"></span>Activity</button>
+    <button class="nav-item" data-view="settings"><span class="dot"></span>Settings</button>
+    <div class="sidebar-footer">
+      <div class="conn"><span class="status-dot" id="connDot"></span><span id="connText">Not connected</span></div>
+      <div class="theme-picker" style="margin-top:8px">
+        <button class="theme-swatch" data-theme="linear" title="Linear"></button>
+        <button class="theme-swatch" data-theme="midnight" title="Midnight"></button>
+        <button class="theme-swatch" data-theme="paper" title="Paper"></button>
+        <button class="theme-swatch" data-theme="forest" title="Forest"></button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <h1 id="viewTitle">Overview</h1>
+      <span class="spacer"></span>
+      <label class="toggle" title="Reload data on an interval">
+        <input type="checkbox" id="autoRefresh" />
+        <span class="track"></span>
+        <span class="hint-line">Auto refresh</span>
+      </label>
+      <button class="btn" id="refreshBtn">Refresh</button>
+      <button class="btn" id="logoutBtn">Sign out</button>
+    </header>
+    <main class="content">
+      <div class="content-inner" id="viewRoot"></div>
+    </main>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<div class="overlay" id="loginOverlay">
+  <form class="login-card" id="loginForm">
+    <h2>Connect to CLIProxy</h2>
+    <p>The management key from <span class="mono">management.secret-key</span> is required. It stays in this browser tab only.</p>
+    <div class="field">
+      <label for="keyInput">Management key</label>
+      <input type="password" id="keyInput" autocomplete="current-password" placeholder="Enter management key" />
+    </div>
+    <div class="row">
+      <button class="btn primary" type="submit">Connect</button>
+      <span class="hint-line" id="loginHint"></span>
+    </div>
+  </form>
+</div>
+
+<script>
+"use strict";
+
+const API = "";
+const THEMES = ["linear", "midnight", "paper", "forest"];
+
+const state = {
+  key: "",
+  view: "overview",
+  config: null,
+  credentials: [],
+  insights: null,
+  usage: null,
+  logs: null,
+  autoRefresh: false,
+  observedAt: null,
+};
+
+let toastSeq = 0;
+
+function toast(message, kind) {
+  const wrap = document.getElementById("toasts");
+  const el = document.createElement("div");
+  el.className = "toast" + (kind ? " " + kind : "");
+  el.textContent = message;
+  el.dataset.id = String(++toastSeq);
+  wrap.appendChild(el);
+  setTimeout(() => { el.remove(); }, kind === "err" ? 6000 : 3200);
+}
+
+function applyTheme(theme) {
+  const next = THEMES.includes(theme) ? theme : "linear";
+  document.documentElement.setAttribute("data-theme", next);
+  document.querySelectorAll(".theme-swatch").forEach((b) => {
+    b.classList.toggle("active", b.dataset.theme === next);
+  });
+  localStorage.setItem("cpa.console.theme", next);
+}
+
+function escapeHTML(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+async function api(path, options) {
+  const opts = Object.assign({ method: "GET" }, options || {});
+  opts.headers = Object.assign({ "Authorization": "Bearer " + state.key }, opts.headers || {});
+  if (opts.body != null && typeof opts.body !== "string") {
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(opts.body);
+  }
+  const res = await fetch(API + path, opts);
+  const text = await res.text();
+  let data = null;
+  if (text) {
+    try { data = JSON.parse(text); } catch (_) { data = text; }
+  }
+  if (!res.ok) {
+    const message = data && data.error ? data.error : ("HTTP " + res.status);
+    const err = new Error(message);
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+  return data;
+}
+
+function setConnected(online, label) {
+  const dot = document.getElementById("connDot");
+  dot.classList.toggle("online", online === true);
+  dot.classList.toggle("offline", online === false);
+  document.getElementById("connText").textContent = label;
+}
+
+/* ---------- formatting helpers ---------- */
+
+function fmtDuration(seconds) {
+  if (seconds == null || !isFinite(seconds)) return "";
+  let s = Math.max(0, Math.round(seconds));
+  const days = Math.floor(s / 86400); s -= days * 86400;
+  const hours = Math.floor(s / 3600); s -= hours * 3600;
+  const mins = Math.floor(s / 60); s -= mins * 60;
+  const parts = [];
+  if (days) parts.push(days + "d");
+  if (hours) parts.push(hours + "h");
+  if (mins) parts.push(mins + "m");
+  if (!parts.length) parts.push(s + "s");
+  return parts.join(" ");
+}
+
+function fmtDate(value) {
+  if (!value) return "";
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return String(value);
+  return d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function pct(value) {
+  if (value == null || !isFinite(value)) return "";
+  return Math.round(value * 100) + "%";
+}
+
+function meterClass(utilization) {
+  if (utilization >= 1) return "bad";
+  if (utilization >= 0.8) return "warn";
+  return "ok";
+}
+
+function readSignal(signals, window, field) {
+  if (!signals) return "";
+  const want = ("Anthropic-Ratelimit-Unified-" + window + "-" + field).toLowerCase();
+  for (const key of Object.keys(signals)) {
+    if (key.toLowerCase() === want) return String(signals[key] || "").trim();
+  }
+  return "";
+}
+
+function quotaWindows(quota) {
+  const signals = (quota && quota.signals) || null;
+  const out = [];
+  for (const window of ["5h", "7d"]) {
+    const utilRaw = readSignal(signals, window, "Utilization");
+    const resetRaw = readSignal(signals, window, "Reset");
+    const status = readSignal(signals, window, "Status");
+    if (!utilRaw && !resetRaw && !status) continue;
+    const util = parseFloat(utilRaw);
+    const resetAt = resetRaw ? new Date(parseInt(resetRaw, 10) * 1000) : null;
+    out.push({
+      window,
+      utilization: isFinite(util) ? util : null,
+      resetAt: resetAt && !isNaN(resetAt.getTime()) ? resetAt : null,
+      status: status,
+    });
+  }
+  return out;
+}
+
+/* ---------- views ---------- */
+
+const VIEW_TITLES = {
+  overview: "Overview",
+  subscriptions: "Subscriptions",
+  routing: "Routing",
+  keys: "Client keys",
+  activity: "Activity",
+  settings: "Settings",
+};
+
+function renderShell() {
+  const root = document.getElementById("viewRoot");
+  document.getElementById("viewTitle").textContent = VIEW_TITLES[state.view] || "Overview";
+  document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === state.view));
+  if (!state.key) {
+    root.innerHTML = "";
+    return;
+  }
+  switch (state.view) {
+    case "overview": return renderOverview(root);
+    case "subscriptions": return renderSubscriptions(root);
+    case "routing": return renderRouting(root);
+    case "keys": return renderKeys(root);
+    case "activity": return renderActivity(root);
+    case "settings": return renderSettings(root);
+  }
+}
+
+function emptyCard(message) {
+  return `<div class="card"><div class="empty">${escapeHTML(message)}</div></div>`;
+}
+
+function renderOverview(root) {
+  const creds = state.credentials || [];
+  const activeCreds = creds.filter((c) => !c.disabled);
+  const strategy = state.config && state.config.routing ? (state.config.routing.strategy || "round-robin") : "unknown";
+  const affinity = state.config && state.config.routing ? !!state.config.routing["session-affinity"] : false;
+  const providerCounts = {};
+  for (const cred of creds) {
+    const key = cred.provider || "unknown";
+    providerCounts[key] = (providerCounts[key] || 0) + 1;
+  }
+  const providerLine = Object.keys(providerCounts).length
+    ? Object.entries(providerCounts).map(([k, v]) => `${k} ${v}`).join(", ")
+    : "No credentials loaded";
+
+  let insights = "";
+  if (state.insights && state.insights.credentials && state.insights.credentials.length) {
+    const withReset = state.insights.credentials.filter((c) => c.has_reset && !c.disabled);
+    const next = withReset.slice().sort((a, b) => a.reset_in_seconds - b.reset_in_seconds)[0];
+    if (next) {
+      insights = `<div class="stat"><div class="label">Next renewal</div><div class="value">${escapeHTML(next.label || next.name)}</div><div class="sub">in ${escapeHTML(fmtDuration(next.reset_in_seconds))} · ${escapeHTML(fmtDate(next.reset_at))}</div></div>`;
+    }
+  }
+
+  const cards = [];
+  cards.push(`<div class="stat"><div class="label">Strategy</div><div class="value">${escapeHTML(strategy)}</div><div class="sub">affinity ${affinity ? "on" : "off"}</div></div>`);
+  cards.push(`<div class="stat"><div class="label">Credentials</div><div class="value">${activeCreds.length}<span style="font-size:13px;color:var(--text-faint)"> / ${creds.length}</span></div><div class="sub">${escapeHTML(providerLine)}</div></div>`);
+  cards.push(`<div class="stat"><div class="label">Server</div><div class="value">:${escapeHTML((state.config && state.config.server && state.config.server.port) || "?")}</div><div class="sub">${escapeHTML((state.config && state.config.server && state.config.server.host) || "all interfaces")}</div></div>`);
+  if (insights) cards.push(insights);
+
+  const rows = creds.slice(0, 6).map((cred) => {
+    const windows = quotaWindows(cred.quota);
+    const cells = windows.map((w) => {
+      if (w.utilization == null) return `<span class="badge">${escapeHTML(w.window)} unknown</span>`;
+      return `<span class="badge ${w.utilization >= 1 ? "bad" : w.utilization >= 0.8 ? "warn" : "ok"}">${escapeHTML(w.window)} ${pct(w.utilization)}</span>`;
+    }).join(" ");
+    return `<tr><td>${escapeHTML(cred.label || cred.name)}</td><td>${escapeHTML(cred.provider)}</td><td>${cells || '<span class="badge">no data</span>'}</td><td class="num">${escapeHTML(String(cred.success || 0))}</td><td class="num">${escapeHTML(String(cred.failed || 0))}</td></tr>`;
+  }).join("");
+
+  root.innerHTML = `
+    <div class="grid cols-3">${cards.join("")}</div>
+    <div class="card">
+      <div class="card-head"><h2>Subscriptions at a glance</h2><span class="spacer"></span><span class="hint">${escapeHTML(state.observedAt ? "observed " + fmtDate(state.observedAt) : "")}</span></div>
+      <div class="card-body tight">
+        ${rows ? `<table class="table"><thead><tr><th>Account</th><th>Provider</th><th>Usage windows</th><th>Success</th><th>Failed</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="empty">No credentials yet. Add one under Subscriptions.</div>`}
+      </div>
+    </div>
+  `;
+}
+
+function renderSubscriptions(root) {
+  const creds = state.credentials || [];
+  const items = creds.map((cred) => {
+    const windows = quotaWindows(cred.quota);
+    const meters = windows.map((w) => {
+      const util = w.utilization == null ? 0 : w.utilization;
+      const cls = w.utilization == null ? "" : meterClass(util);
+      const resetLine = w.resetAt ? `renews ${escapeHTML(fmtDate(w.resetAt))}` : "no reset time";
+      const statusBadge = w.status ? `<span class="badge ${w.status === "allowed" ? "ok" : w.status === "rejected" ? "bad" : ""}">${escapeHTML(w.status)}</span>` : "";
+      return `
+        <div class="meter">
+          <div class="meter-top"><span class="k">${escapeHTML(w.window)} window</span><span class="v">${w.utilization == null ? "unknown" : pct(util) + " used"} · ${resetLine} ${statusBadge}</span></div>
+          <div class="bar"><span class="${cls}" style="width:${Math.min(100, Math.max(0, util * 100))}%"></span></div>
+        </div>`;
+    }).join("");
+    const statusBadge = cred.disabled
+      ? '<span class="badge bad">disabled</span>'
+      : cred.unavailable
+        ? '<span class="badge warn">cooldown</span>'
+        : '<span class="badge ok">active</span>';
+    return `
+      <div class="cred">
+        <div class="cred-top">
+          <div>
+            <div class="cred-name">${escapeHTML(cred.label || cred.email || cred.name)}</div>
+            <div class="cred-meta">${escapeHTML(cred.provider)} · ${escapeHTML(cred.email || cred.account || "")} · index ${escapeHTML(cred.auth_index || "")}</div>
+          </div>
+          <span class="spacer" style="flex:1"></span>
+          ${statusBadge}
+          <label class="toggle" title="Enable or disable this credential">
+            <input type="checkbox" data-cred-toggle="${escapeHTML(cred.name)}" ${cred.disabled ? "" : "checked"} />
+            <span class="track"></span>
+          </label>
+          <button class="btn sm" data-cred-reset="${escapeHTML(cred.auth_index || "")}">Reset cooldown</button>
+        </div>
+        ${meters ? `<div class="grid cols-2">${meters}</div>` : '<div class="hint-line">No quota data observed yet. It appears after the next upstream response.</div>'}
+        ${cred.status_message ? `<div class="hint-line">${escapeHTML(cred.status_message)}</div>` : ""}
+      </div>`;
+  }).join("");
+
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <h2>Subscriptions</h2>
+        <span class="spacer"></span>
+        <span class="hint">Usage is per account, shared across sessions</span>
+        <button class="btn sm" id="refreshCreds">Refresh tokens</button>
+      </div>
+      <div class="card-body tight">
+        ${items || '<div class="empty">No credentials found.</div>'}
+      </div>
+    </div>
+    <div class="hint-line">Toggle disables a credential immediately. Reset cooldown clears quota and retry state for one credential.</div>
+  `;
+
+  document.querySelectorAll("[data-cred-toggle]").forEach((el) => {
+    el.addEventListener("change", async () => {
+      const name = el.dataset.credToggle;
+      const disabled = !el.checked;
+      try {
+        await api("/v8/management/credentials/status", { method: "PATCH", body: { name, disabled } });
+        toast(name + (disabled ? " disabled" : " enabled"), "ok");
+        await loadAll();
+      } catch (err) {
+        toast(err.message, "err");
+        el.checked = !disabled;
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-cred-reset]").forEach((el) => {
+    el.addEventListener("click", async () => {
+      const authIndex = el.dataset.credReset;
+      if (!authIndex) return;
+      el.disabled = true;
+      try {
+        await api("/v8/management/routing/cooldown/reset", { method: "POST", body: { auth_index: authIndex } });
+        toast("Cooldown reset", "ok");
+        await loadAll();
+      } catch (err) {
+        toast(err.message, "err");
+      } finally {
+        el.disabled = false;
+      }
+    });
+  });
+
+  const refresh = document.getElementById("refreshCreds");
+  if (refresh) {
+    refresh.addEventListener("click", async () => {
+      refresh.disabled = true;
+      try {
+        await api("/v8/management/credentials/refresh", { method: "POST", body: { all: true } });
+        toast("Refresh started", "ok");
+        await loadAll();
+      } catch (err) {
+        toast(err.message, "err");
+      } finally {
+        refresh.disabled = false;
+      }
+    });
+  }
+}
+
+async function saveRouting(partial) {
+  try {
+    await api("/v8/management/config/routing", { method: "PATCH", body: partial });
+    toast("Routing saved", "ok");
+    await loadAll();
+  } catch (err) {
+    toast(err.message, "err");
+  }
+}
+
+function renderRouting(root) {
+  const routing = (state.config && state.config.routing) || {};
+  const strategy = routing.strategy || "round-robin";
+  const resetFirst = routing["reset-first"] || {};
+  const window = resetFirst.window || "7d";
+  const minWeight = resetFirst["min-weight"] || 1;
+  const affinity = !!routing["session-affinity"];
+  const affinityTTL = routing["session-affinity-ttl"] || "1h";
+  const rebind = routing["session-affinity-rebind-on"] || "any";
+
+  const strategies = [
+    { id: "round-robin", name: "Round robin", desc: "Flat rotation across every credential." },
+    { id: "weighted-round-robin", name: "Weighted", desc: "Smooth weighted rotation using each credential weight." },
+    { id: "fill-first", name: "Fill first", desc: "Burn one credential before moving to the next." },
+    { id: "reset-first", name: "Reset first", desc: "Prefer whichever subscription renews soonest while spreading load." },
+  ];
+
+  const insightRows = (state.insights && state.insights.credentials || []).map((c) => {
+    const share = c.share ? Math.round(c.share * 100) : 0;
+    const util = c.has_utilization ? pct(c.utilization) : "unknown";
+    const reset = c.has_reset ? fmtDuration(c.reset_in_seconds) : "no reset";
+    return `<tr>
+      <td>${escapeHTML(c.label || c.name)}</td>
+      <td>${c.preferred ? '<span class="badge accent">preferred</span>' : ""}</td>
+      <td class="num">${escapeHTML(util)}</td>
+      <td class="num">${escapeHTML(reset)}</td>
+      <td class="num">${escapeHTML(String(c.weight))}</td>
+      <td style="width:160px"><div class="bar"><span style="width:${Math.min(100, share)}%"></span></div></td>
+      <td class="num">${share}%</td>
+    </tr>`;
+  }).join("");
+
+  root.innerHTML = `
+    <div class="grid cols-2">
+      <div class="card">
+        <div class="card-head"><h2>Strategy</h2></div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
+          ${strategies.map((s) => `
+            <label class="row" style="cursor:pointer;padding:9px 10px;border:1px solid ${strategy === s.id ? "var(--accent)" : "var(--border)"};border-radius:var(--radius-sm);background:${strategy === s.id ? "var(--accent-soft)" : "transparent"}">
+              <input type="radio" name="strategy" value="${s.id}" ${strategy === s.id ? "checked" : ""} />
+              <div>
+                <div style="font-weight:600">${escapeHTML(s.name)}</div>
+                <div class="hint-line">${escapeHTML(s.desc)}</div>
+              </div>
+            </label>`).join("")}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Session affinity</h2></div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+          <label class="toggle">
+            <input type="checkbox" id="affinityToggle" ${affinity ? "checked" : ""} />
+            <span class="track"></span>
+            <span>Keep each session on one subscription</span>
+          </label>
+          <div class="field">
+            <label for="affinityTTL">Binding lifetime</label>
+            <input type="text" id="affinityTTL" value="${escapeHTML(affinityTTL)}" placeholder="1h" />
+            <span class="desc">Duration string such as 30m, 1h, 2h30m.</span>
+          </div>
+          <div class="field">
+            <label for="rebindOn">Rebind on failure</label>
+            <select id="rebindOn">
+              <option value="any" ${rebind === "any" ? "selected" : ""}>Any failure</option>
+              <option value="quota" ${rebind === "quota" ? "selected" : ""}>Quota only</option>
+              <option value="never" ${rebind === "never" ? "selected" : ""}>Never</option>
+            </select>
+          </div>
+          <button class="btn primary" id="saveAffinity">Save affinity</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Reset-first tuning</h2><span class="spacer"></span><span class="hint">${strategy === "reset-first" ? "active" : "inactive while another strategy is selected"}</span></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+        <div class="grid cols-3">
+          <div class="field">
+            <label for="rfWindow">Priority window</label>
+            <select id="rfWindow">
+              <option value="7d" ${window === "7d" ? "selected" : ""}>Weekly (7d)</option>
+              <option value="5h" ${window === "5h" ? "selected" : ""}>Session (5h)</option>
+            </select>
+            <span class="desc">Which renewal drives priority.</span>
+          </div>
+          <div class="field">
+            <label for="rfMinWeight">Minimum weight</label>
+            <input type="number" id="rfMinWeight" min="1" value="${escapeHTML(String(minWeight))}" />
+            <span class="desc">Floor for an exhausted subscription.</span>
+          </div>
+          <div class="field" style="align-self:end">
+            <button class="btn primary" id="saveResetFirst">Save reset-first</button>
+          </div>
+        </div>
+        <div class="hint-line">Score = remaining headroom ÷ time until renewal. The credential closest to renewing with headroom left gets the largest share; a fully used credential is deprioritized but stays as a last resort.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Routing preview</h2><span class="spacer"></span><span class="hint">read-only</span><button class="btn sm" id="refreshInsights">Recalculate</button></div>
+      <div class="card-body tight">
+        ${insightRows
+          ? `<table class="table"><thead><tr><th>Account</th><th></th><th>Used</th><th>Renews in</th><th>Weight</th><th>Share</th><th></th></tr></thead><tbody>${insightRows}</tbody></table>`
+          : '<div class="empty">No subscription data to rank yet.</div>'}
+      </div>
+    </div>
+  `;
+
+  document.querySelectorAll('input[name="strategy"]').forEach((el) => {
+    el.addEventListener("change", () => saveRouting({ strategy: el.value }));
+  });
+
+  document.getElementById("saveAffinity").addEventListener("click", () => {
+    saveRouting({
+      "session-affinity": document.getElementById("affinityToggle").checked,
+      "session-affinity-ttl": document.getElementById("affinityTTL").value.trim(),
+      "session-affinity-rebind-on": document.getElementById("rebindOn").value,
+    });
+  });
+
+  document.getElementById("saveResetFirst").addEventListener("click", () => {
+    saveRouting({
+      "reset-first": {
+        window: document.getElementById("rfWindow").value,
+        "min-weight": parseInt(document.getElementById("rfMinWeight").value, 10) || 1,
+      },
+    });
+  });
+
+  document.getElementById("refreshInsights").addEventListener("click", async () => {
+    try {
+      state.insights = await api("/v8/management/routing/reset-first/insights");
+      renderShell();
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  });
+}
+
+function renderKeys(root) {
+  const cfg = state.config || {};
+  const access = cfg.access || {};
+  const keys = access["api-keys"] || [];
+  const rows = keys.map((key, index) => `
+    <tr>
+      <td class="mono">${escapeHTML(key)}</td>
+      <td class="num">${index + 1}</td>
+      <td><button class="btn sm danger" data-key-remove="${index}">Remove</button></td>
+    </tr>`).join("");
+
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-head"><h2>Client API keys</h2><span class="spacer"></span><span class="hint">Clients use these against /v1</span></div>
+      <div class="card-body tight">
+        ${rows ? `<table class="table"><thead><tr><th>Key</th><th>#</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">No client keys configured.</div>'}
+      </div>
+      <div class="card-body" style="border-top:1px solid var(--border)">
+        <div class="row wrap">
+          <input type="text" id="newKey" placeholder="Add a client key" style="flex:1;min-width:220px" />
+          <button class="btn primary" id="addKey">Add key</button>
+        </div>
+        <div class="hint-line" style="margin-top:8px">Changes apply immediately and persist to config.yaml.</div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("addKey").addEventListener("click", async () => {
+    const value = document.getElementById("newKey").value.trim();
+    if (!value) return;
+    if (keys.includes(value)) { toast("Key already present", "err"); return; }
+    try {
+      await api("/v8/management/config/access/api-keys", { method: "PUT", body: keys.concat([value]) });
+      toast("Key added", "ok");
+      await loadAll();
+    } catch (err) { toast(err.message, "err"); }
+  });
+
+  document.querySelectorAll("[data-key-remove]").forEach((el) => {
+    el.addEventListener("click", async () => {
+      const index = parseInt(el.dataset.keyRemove, 10);
+      const next = keys.filter((_, i) => i !== index);
+      try {
+        await api("/v8/management/config/access/api-keys", { method: "PUT", body: next });
+        toast("Key removed", "ok");
+        await loadAll();
+      } catch (err) { toast(err.message, "err"); }
+    });
+  });
+}
+
+function renderActivity(root) {
+  const creds = state.credentials || [];
+  const recent = [];
+  for (const cred of creds) {
+    const buckets = cred.recent_requests || [];
+    for (const b of buckets) {
+      if (!b || (!b.success && !b.failed)) continue;
+      recent.push({ account: cred.label || cred.name, time: b.time, success: b.success || 0, failed: b.failed || 0 });
+    }
+  }
+  recent.sort((a, b) => String(b.time).localeCompare(String(a.time)));
+  const rows = recent.slice(0, 40).map((r) => `
+    <tr><td class="num">${escapeHTML(r.time)}</td><td>${escapeHTML(r.account)}</td><td class="num">${r.success}</td><td class="num">${r.failed}</td></tr>`).join("");
+
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-head"><h2>Recent request buckets</h2><span class="spacer"></span><span class="hint">from in-memory usage</span></div>
+      <div class="card-body tight scroll-box">
+        ${rows ? `<table class="table"><thead><tr><th>Window</th><th>Account</th><th>Success</th><th>Failed</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">No recent traffic recorded.</div>'}
+      </div>
+    </div>
+  `;
+}
+
+function renderSettings(root) {
+  const cfg = state.config || {};
+  const server = cfg.server || {};
+  const obs = (cfg.observability && cfg.observability.logs) || {};
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-head"><h2>Server</h2></div>
+      <div class="card-body">
+        <div class="kv">
+          <span class="k">Bind host</span><span class="v mono">${escapeHTML(server.host || "(all interfaces)")}</span>
+          <span class="k">Port</span><span class="v mono">${escapeHTML(String(server.port || ""))}</span>
+          <span class="k">Config version</span><span class="v mono">${escapeHTML(String(cfg["config-version"] || ""))}</span>
+          <span class="k">Debug logging</span><span class="v mono">${obs.debug ? "on" : "off"}</span>
+          <span class="k">Request logging</span><span class="v mono">${obs["request-log"] ? "on" : "off"}</span>
+          <span class="k">Usage statistics</span><span class="v mono">${(cfg.observability && cfg.observability.usage && cfg.observability.usage["usage-statistics-enabled"]) ? "on" : "off"}</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Console</h2></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+        <div class="field">
+          <label>Theme</label>
+          <div class="row">
+            <button class="btn sm" data-set-theme="linear">Linear</button>
+            <button class="btn sm" data-set-theme="midnight">Midnight</button>
+            <button class="btn sm" data-set-theme="paper">Paper</button>
+            <button class="btn sm" data-set-theme="forest">Forest</button>
+          </div>
+        </div>
+        <div class="hint-line">The console is served by this proxy at /console and talks to /v8/management on the same origin.</div>
+      </div>
+    </div>
+  `;
+  document.querySelectorAll("[data-set-theme]").forEach((el) => {
+    el.addEventListener("click", () => applyTheme(el.dataset.setTheme));
+  });
+}
+
+/* ---------- data loading ---------- */
+
+async function loadAll() {
+  if (!state.key) return;
+  try {
+    const [config, credentials, insights] = await Promise.all([
+      api("/v8/management/config"),
+      api("/v8/management/credentials"),
+      api("/v8/management/routing/reset-first/insights").catch(() => null),
+    ]);
+    state.config = config;
+    state.credentials = (credentials && credentials.files) || [];
+    state.observedAt = credentials && credentials.observed_at;
+    state.insights = insights;
+    setConnected(true, "Connected");
+    renderShell();
+  } catch (err) {
+    if (err.status === 401 || err.status === 403) {
+      setConnected(false, "Unauthorized");
+      showLogin("Management key rejected.");
+      return;
+    }
+    setConnected(false, "Error");
+    toast(err.message, "err");
+  }
+}
+
+/* ---------- login ---------- */
+
+function showLogin(hint) {
+  document.getElementById("loginOverlay").classList.remove("hidden");
+  document.getElementById("loginHint").textContent = hint || "";
+  document.getElementById("keyInput").focus();
+}
+
+function hideLogin() {
+  document.getElementById("loginOverlay").classList.add("hidden");
+}
+
+document.getElementById("loginForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const value = document.getElementById("keyInput").value.trim();
+  if (!value) return;
+  document.getElementById("loginHint").textContent = "Connecting";
+  state.key = value;
+  try {
+    await api("/v8/management/config");
+    sessionStorage.setItem("cpa.console.key", value);
+    hideLogin();
+    setConnected(true, "Connected");
+    await loadAll();
+  } catch (err) {
+    state.key = "";
+    sessionStorage.removeItem("cpa.console.key");
+    setConnected(false, "Not connected");
+    showLogin(err.message || "Connection failed.");
+  }
+});
+
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  state.key = "";
+  sessionStorage.removeItem("cpa.console.key");
+  state.config = null;
+  state.credentials = [];
+  document.getElementById("viewRoot").innerHTML = "";
+  setConnected(false, "Not connected");
+  showLogin("");
+});
+
+/* ---------- wiring ---------- */
+
+document.querySelectorAll(".nav-item").forEach((el) => {
+  el.addEventListener("click", () => {
+    state.view = el.dataset.view;
+    renderShell();
+  });
+});
+
+document.querySelectorAll(".theme-swatch").forEach((el) => {
+  el.addEventListener("click", () => applyTheme(el.dataset.theme));
+});
+
+document.getElementById("refreshBtn").addEventListener("click", () => loadAll());
+
+const autoRefreshBound = () => {
+  state.autoRefresh = document.getElementById("autoRefresh").checked;
+  if (state.autoRefresh) {
+    loadAll();
+  }
+};
+document.getElementById("autoRefresh").addEventListener("change", autoRefreshBound);
+
+setInterval(() => {
+  const loggedIn = document.getElementById("loginOverlay").classList.contains("hidden");
+  if (state.autoRefresh && state.key && loggedIn) {
+    loadAll();
+  }
+}, 15000);
+
+(function boot() {
+  applyTheme(localStorage.getItem("cpa.console.theme") || "linear");
+  const saved = sessionStorage.getItem("cpa.console.key");
+  if (saved) {
+    state.key = saved;
+    hideLogin();
+    loadAll();
+  } else {
+    showLogin("");
+  }
+})();
+</script>
+</body>
+</html>

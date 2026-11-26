@@ -61,6 +61,8 @@ type routingRuntimeState struct {
 	sessionAffinityTTL       time.Duration
 	sessionAffinitySubagents bool
 	sessionAffinityRebindOn  string
+	resetFirstWindow         string
+	resetFirstMinWeight      int64
 }
 
 func normalizedRoutingRuntimeState(cfg *config.Config) routingRuntimeState {
@@ -79,7 +81,14 @@ func normalizedRoutingRuntimeState(cfg *config.Config) routingRuntimeState {
 		state.strategy = "weighted-round-robin"
 	case "fill-first", "fillfirst", "ff":
 		state.strategy = "fill-first"
+	case "reset-first", "resetfirst", "rf":
+		state.strategy = "reset-first"
 	}
+	state.resetFirstWindow = coreauth.ResetFirstWindowSevenDay
+	if window := strings.ToLower(strings.TrimSpace(cfg.Routing.ResetFirst.Window)); window == coreauth.ResetFirstWindowFiveHour {
+		state.resetFirstWindow = coreauth.ResetFirstWindowFiveHour
+	}
+	state.resetFirstMinWeight = cfg.Routing.ResetFirst.MinWeight
 	state.sessionAffinity = cfg.Routing.SessionAffinity
 	if ttl := strings.TrimSpace(cfg.Routing.SessionAffinityTTL); ttl != "" {
 		if parsed, errParse := time.ParseDuration(ttl); errParse == nil && parsed > 0 {
@@ -118,6 +127,11 @@ func newRoutingSelectorWithExisting(state routingRuntimeState, existing coreauth
 		}
 	case "fill-first":
 		selector = &coreauth.FillFirstSelector{}
+	case "reset-first":
+		selector = coreauth.NewResetFirstSelector(coreauth.ResetFirstOptions{
+			Window:    state.resetFirstWindow,
+			MinWeight: state.resetFirstMinWeight,
+		})
 	default:
 		selector = &coreauth.RoundRobinSelector{}
 	}

@@ -573,11 +573,28 @@ type QuotaExceeded struct {
 	AntigravityCredits bool `yaml:"antigravity-credits" json:"antigravity-credits"`
 }
 
+// ResetFirstRouting configures the reset-first credential selection strategy.
+// Reset-first spreads load across subscriptions while preferring the one that
+// renews soonest, so quota is spent before it expires instead of being lost.
+type ResetFirstRouting struct {
+	// Window selects the subscription window that drives priority.
+	// "7d" (default) prefers the weekly renewal; "5h" prefers the session window.
+	Window string `yaml:"window,omitempty" json:"window,omitempty"`
+
+	// MinWeight is the floor weight for a credential with no headroom left, so it
+	// remains a last resort. Default: 1.
+	MinWeight int64 `yaml:"min-weight,omitempty" json:"min-weight,omitempty"`
+}
+
 // RoutingConfig configures how credentials are selected for requests.
 type RoutingConfig struct {
 	// Strategy selects the credential selection strategy.
-	// Supported values: "round-robin" (default), "weighted-round-robin", "fill-first".
+	// Supported values: "round-robin" (default), "weighted-round-robin", "fill-first", "reset-first".
 	Strategy string `yaml:"strategy,omitempty" json:"strategy,omitempty"`
+
+	// ResetFirst configures the reset-first strategy, which spreads load across
+	// subscriptions while preferring whichever one renews soonest.
+	ResetFirst ResetFirstRouting `yaml:"reset-first,omitempty" json:"reset-first,omitempty"`
 
 	// SessionAffinity enables universal session-sticky routing for all clients.
 	// Explicit Claude Code, Codex, OpenCode, pi, and generic (X-Session-ID) session headers

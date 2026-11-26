@@ -180,7 +180,7 @@ access:
 
 # Routing strategy for selecting credentials when multiple match.
 routing:
-  strategy: "round-robin" # round-robin (default), weighted-round-robin, fill-first
+  strategy: "round-robin" # round-robin (default), weighted-round-robin, fill-first, reset-first
   # weighted-round-robin uses each credential's integer weight (default 1, maximum 1,000,000).
   # Non-positive weights exclude the credential while this strategy is active.
   # Sticky requests (including inherited and LCP bindings) also consume weighted credits
@@ -232,6 +232,19 @@ routing:
   #     keep the binding and return the error (or retry the same credential) instead.
   # Ignored when routing.session-affinity is false.
   session-affinity-rebind-on: "any"
+
+  # reset-first spreads requests across subscriptions while preferring whichever one
+  # renews soonest, so quota is spent before it expires instead of being lost.
+  # Each credential is scored by (1 - utilization) / seconds until its renewal; the
+  # highest score wins, and smooth weighted round robin splits traffic by that score,
+  # so the credential that renews soonest with headroom left is used hardest and
+  # traffic moves away as its headroom drops. Requires no extra configuration beyond
+  # strategy: "reset-first". Session affinity still applies and is recommended.
+  reset-first:
+    # Subscription window that drives priority: "7d" (weekly renewal, default) or "5h".
+    window: "7d"
+    # Floor weight for an exhausted subscription, so it stays a last resort. Default 1.
+    min-weight: 1
 
   # When true, unprefixed model requests only use credentials without a prefix (except when prefix == model name).
   force-model-prefix: false
