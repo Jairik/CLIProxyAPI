@@ -393,12 +393,6 @@
     </nav>
     <div class="sidebar-footer">
       <div class="conn"><span class="status-dot" id="connDot"></span><span id="connText">Not connected</span></div>
-      <div class="theme-picker" style="margin-top:8px">
-        <button class="theme-swatch" data-theme="linear" title="Linear"></button>
-        <button class="theme-swatch" data-theme="midnight" title="Midnight"></button>
-        <button class="theme-swatch" data-theme="paper" title="Paper"></button>
-        <button class="theme-swatch" data-theme="forest" title="Forest"></button>
-      </div>
     </div>
   </aside>
 
@@ -474,9 +468,6 @@ function toast(message, kind) {
 function applyTheme(theme) {
   const next = THEMES.includes(theme) ? theme : "linear";
   document.documentElement.setAttribute("data-theme", next);
-  document.querySelectorAll(".theme-swatch").forEach((b) => {
-    b.classList.toggle("active", b.dataset.theme === next);
-  });
   localStorage.setItem("cpa.console.theme", next);
 }
 
@@ -1544,10 +1535,6 @@ document.querySelectorAll(".nav-item").forEach((el) => {
     state.view = el.dataset.view;
     renderShell();
   });
-});
-
-document.querySelectorAll(".theme-swatch").forEach((el) => {
-  el.addEventListener("click", () => applyTheme(el.dataset.theme));
 });
 
 document.getElementById("refreshBtn").addEventListener("click", () => loadAll());
