@@ -1,432 +1,325 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="linear">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark light" />
 <title>CLIProxy Console</title>
 <style>
   :root {
-    --bg: #08090a;
-    --bg-elev: #101113;
-    --bg-elev-2: #16181b;
-    --bg-hover: #1b1e22;
-    --border: #23262b;
-    --border-strong: #2f3339;
-    --text: #f7f8f8;
-    --text-dim: #b4bcc6;
-    --text-faint: #7c848f;
-    --accent: #5e6ad2;
-    --accent-hover: #6e7ae0;
-    --accent-soft: rgba(94, 106, 210, 0.14);
-    --ok: #4cb782;
-    --ok-soft: rgba(76, 183, 130, 0.14);
-    --warn: #f2c94c;
-    --warn-soft: rgba(242, 201, 76, 0.14);
-    --bad: #eb5757;
-    --bad-soft: rgba(235, 87, 87, 0.14);
-    --radius: 8px;
+    --bg: #0a0b0d;
+    --surface: #101114;
+    --surface-2: #16181c;
+    --line: #1e2126;
+    --line-strong: #2a2e34;
+    --text: #e6e8eb;
+    --dim: #99a1a9;
+    --faint: #79828b;
+    --accent: #8b93ff;
+    --accent-soft: rgba(139, 147, 255, 0.12);
+    --good: #57a887;
+    --warn: #c9a227;
+    --bad: #cf6262;
+    --radius: 10px;
     --radius-sm: 6px;
-    --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-    --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
-
-  :root[data-theme="midnight"] {
-    --bg: #0a0f1a;
-    --bg-elev: #101827;
-    --bg-elev-2: #152033;
-    --bg-hover: #1b283d;
-    --border: #1f2b3f;
-    --border-strong: #2b3a52;
-    --text: #f2f6fc;
-    --text-dim: #a9b6c9;
-    --text-faint: #718096;
-    --accent: #3b82f6;
-    --accent-hover: #5b9bf8;
-    --accent-soft: rgba(59, 130, 246, 0.16);
+  html[data-theme="midnight"] {
+    --bg: #070b14; --surface: #0c1220; --surface-2: #111a2b; --line: #1a2436;
+    --line-strong: #243149; --accent: #6f9bff; --accent-soft: rgba(111, 155, 255, 0.14);
   }
-
-  :root[data-theme="paper"] {
-    --bg: #f7f7f5;
-    --bg-elev: #ffffff;
-    --bg-elev-2: #f1f1ee;
-    --bg-hover: #ecebe7;
-    --border: #e2e1dc;
-    --border-strong: #d2d1cb;
-    --text: #191b1f;
-    --text-dim: #575d66;
-    --text-faint: #8b9198;
-    --accent: #5b57d1;
-    --accent-hover: #4a46c2;
-    --accent-soft: rgba(91, 87, 209, 0.1);
-    --ok: #2f9e6b;
-    --ok-soft: rgba(47, 158, 107, 0.12);
-    --warn: #b8801a;
-    --warn-soft: rgba(184, 128, 26, 0.12);
-    --bad: #cf3b3b;
-    --bad-soft: rgba(207, 59, 59, 0.1);
-    --shadow: 0 8px 28px rgba(20, 20, 20, 0.12);
+  html[data-theme="paper"] {
+    --bg: #f6f6f4; --surface: #ffffff; --surface-2: #f1f1ee; --line: #e3e3df;
+    --line-strong: #d2d2cc; --text: #1c1d1f; --dim: #5c6066; --faint: #8a8f96;
+    --accent: #4f52d8; --accent-soft: rgba(79, 82, 216, 0.1);
+    --good: #2f7d5f; --warn: #9a7411; --bad: #b23c3c;
+    color-scheme: light;
   }
-
-  :root[data-theme="forest"] {
-    --bg: #0b1210;
-    --bg-elev: #101a16;
-    --bg-elev-2: #15231d;
-    --bg-hover: #1b2c24;
-    --border: #1f3129;
-    --border-strong: #2b4237;
-    --text: #f0f7f3;
-    --text-dim: #a9c2b6;
-    --text-faint: #759184;
-    --accent: #34b38a;
-    --accent-hover: #45c79c;
-    --accent-soft: rgba(52, 179, 138, 0.15);
+  html[data-theme="forest"] {
+    --bg: #080d0b; --surface: #0d1411; --surface-2: #121b17; --line: #1b2621;
+    --line-strong: #26332c; --accent: #58c39b; --accent-soft: rgba(88, 195, 155, 0.12);
   }
 
   * { box-sizing: border-box; }
-
-  html, body {
-    height: 100%;
-    margin: 0;
-  }
-
+  html, body { height: 100%; }
   body {
+    margin: 0;
     background: var(--bg);
     color: var(--text);
-    font-family: var(--font);
-    font-size: 13.5px;
-    line-height: 1.5;
+    font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
-    overflow: hidden;
   }
+  h1, h2, h3 { margin: 0; font-weight: 600; }
+  p { margin: 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, .mono { font-family: var(--mono); font-size: 12px; }
+  ::selection { background: var(--accent-soft); }
 
-  button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+  .app { display: grid; grid-template-columns: 212px minmax(0, 1fr); min-height: 100vh; background: var(--surface); }
 
-  .app { display: grid; grid-template-columns: 216px minmax(0, 1fr); height: 100vh; height: 100dvh; }
-
-  .sidebar {
-    background: var(--bg-elev);
-    border-right: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    padding: 14px 10px;
-    gap: 2px;
-    min-width: 0;
+  .rail {
+    display: flex; flex-direction: column; gap: 22px;
+    padding: 20px 14px;
+    border-right: 1px solid var(--line);
+    position: sticky; top: 0; height: 100vh;
   }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 4px 8px 16px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    font-size: 14px;
+  .brand { display: flex; align-items: baseline; gap: 7px; padding: 0 8px; }
+  .brand b { font-size: 13px; font-weight: 600; letter-spacing: 0.01em; }
+  .brand span { font-size: 11.5px; color: var(--faint); }
+  .nav { display: flex; flex-direction: column; gap: 1px; }
+  .nav button {
+    all: unset; cursor: pointer;
+    display: flex; align-items: center; gap: 9px;
+    padding: 7px 9px; border-radius: var(--radius-sm);
+    font-size: 12.5px; color: var(--dim);
   }
-
-  .brand-mark {
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
-    background: linear-gradient(135deg, var(--accent), var(--accent-hover));
-    display: grid;
-    place-items: center;
-    font-size: 11px;
-    font-weight: 700;
-    color: #fff;
-    flex: none;
+  .nav button:hover { background: var(--surface-2); color: var(--text); }
+  .nav button[aria-current="page"] { background: var(--surface-2); color: var(--text); font-weight: 500; }
+  .nav button[aria-current="page"]::before {
+    content: ""; width: 2px; height: 14px; margin-left: -9px;
+    background: var(--accent); border-radius: 1px;
   }
+  .rail-foot { margin-top: auto; display: flex; align-items: center; gap: 7px; padding: 0 8px; font-size: 11.5px; color: var(--dim); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); flex: none; }
+  .dot.online { background: var(--good); }
+  .dot.offline { background: var(--bad); }
 
-  .nav { display: flex; flex-direction: column; gap: 2px; }
-
-  .nav-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 7px 9px;
-    border-radius: var(--radius-sm);
-    color: var(--text-dim);
-    background: none;
-    border: none;
-    width: 100%;
-    text-align: left;
-    cursor: pointer;
-    font-weight: 500;
-  }
-
-  .nav-item:hover { background: var(--bg-hover); color: var(--text); }
-  .nav-item.active { background: var(--accent-soft); color: var(--text); }
-  .nav-item .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.5; flex: none; }
-  .nav-item.active .dot { opacity: 1; background: var(--accent); }
-
-  .sidebar-footer { margin-top: auto; padding: 10px 8px 0; border-top: 1px solid var(--border); }
-
-  .conn {
-    display: flex; align-items: center; gap: 8px;
-    font-size: 12px; color: var(--text-faint); padding: 6px 0;
-  }
-
-  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); flex: none; }
-  .status-dot.online { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
-  .status-dot.offline { background: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
-
-  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
-
+  .main { min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
   .topbar {
     display: flex; align-items: center; gap: 12px;
-    padding: 12px 20px;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg-elev);
-    flex: none;
+    padding: 18px 28px; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 5;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(8px);
   }
-
-  .topbar h1 { font-size: 14px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  .topbar h1 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
   .topbar .spacer { flex: 1; }
-
-  .content { flex: 1; overflow-y: auto; padding: 20px; }
-  .content-inner { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
-
-  .btn {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 6px 11px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-strong);
-    background: var(--bg-elev-2);
-    color: var(--text-dim);
-    cursor: pointer;
-    font-weight: 500;
-    white-space: nowrap;
-    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  .content { padding: 24px 28px 56px; }
+  .stack { display: flex; flex-direction: column; gap: 16px; max-width: 940px; }
+  .grid { display: grid; gap: 16px; }
+  .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; }
+    .rail { position: static; height: auto; flex-direction: row; align-items: center; gap: 14px; overflow-x: auto; }
+    .rail-foot { margin: 0; }
+    .nav { flex-direction: row; }
+    .grid.two, .grid.three { grid-template-columns: 1fr; }
+    .content, .topbar { padding-left: 16px; padding-right: 16px; }
   }
 
-  .btn:hover { background: var(--bg-hover); color: var(--text); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-  .btn.danger { color: var(--bad); border-color: var(--border-strong); }
-  .btn.danger:hover { background: var(--bad-soft); }
-  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .btn.sm { padding: 4px 9px; font-size: 12px; }
-
-  .card {
-    background: var(--bg-elev);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-  }
-
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
   .card-head {
     display: flex; align-items: center; gap: 10px;
-    padding: 13px 16px;
-    border-bottom: 1px solid var(--border);
+    padding: 13px 16px; border-bottom: 1px solid var(--line);
   }
-
-  .card-head h2 { font-size: 13px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  .card-head h2 { font-size: 12.5px; font-weight: 600; }
+  .card-head .note { font-size: 11.5px; color: var(--faint); }
   .card-head .spacer { flex: 1; }
-  .card-head .hint { font-size: 12px; color: var(--text-faint); }
   .card-body { padding: 16px; }
   .card-body.tight { padding: 0; }
+  .section-note { font-size: 11.5px; color: var(--faint); }
+
+  .stat { padding: 14px 16px; }
+  .stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); font-weight: 600; }
+  .stat .v { font-size: 19px; font-weight: 600; margin-top: 6px; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .stat .s { font-size: 11.5px; color: var(--dim); margin-top: 3px; }
+
+  .table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .table th {
+    text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--faint); font-weight: 600; padding: 9px 14px; border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .table td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .table tr:last-child td { border-bottom: 0; }
+  .table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .table-scroll { overflow-x: auto; }
-
-  .grid { display: grid; gap: 14px; }
-  .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-
-  .stat { padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); }
-  .stat .label { font-size: 11.5px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
-  .stat .value { font-size: 20px; font-weight: 600; margin-top: 6px; letter-spacing: -0.02em; }
-  .stat .sub { font-size: 12px; color: var(--text-faint); margin-top: 3px; }
-
-  .field { display: flex; flex-direction: column; gap: 5px; }
-  .field label { font-size: 12px; color: var(--text-dim); font-weight: 500; }
-  .field .desc { font-size: 11.5px; color: var(--text-faint); }
-
-  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea {
-    background: var(--bg);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    padding: 7px 10px;
-    outline: none;
-    width: 100%;
-    color: var(--text);
-  }
-
-  textarea { resize: vertical; }
-
-  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-
-  .row { display: flex; align-items: center; gap: 10px; }
-  .row.wrap { flex-wrap: wrap; }
-
-  .toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
-  .toggle input { display: none; }
-  .toggle .track {
-    width: 32px; height: 18px; border-radius: 999px; background: var(--border-strong);
-    position: relative; transition: background 0.15s; flex: none;
-  }
-  .toggle .track::after {
-    content: ""; position: absolute; top: 2px; left: 2px;
-    width: 14px; height: 14px; border-radius: 50%;
-    background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-    transition: transform 0.15s;
-  }
-  .toggle input:checked + .track { background: var(--accent); }
-  .toggle input:checked + .track::after { transform: translateX(14px); }
 
   .badge {
     display: inline-flex; align-items: center; gap: 5px;
-    padding: 2px 8px; border-radius: 999px;
-    font-size: 11.5px; font-weight: 600;
-    background: var(--bg-elev-2); color: var(--text-dim);
-    border: 1px solid var(--border);
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 999px; background: var(--surface-2); color: var(--dim);
+    border: 1px solid var(--line-strong); white-space: nowrap;
   }
+  .badge.ok { color: var(--good); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+  .badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+  .badge.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
 
-  .badge.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
-  .badge.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
-  .badge.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
-  .badge.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .meter { height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--good); border-radius: 2px; }
+  .meter i.warn { background: var(--warn); }
+  .meter i.bad { background: var(--bad); }
 
-  .cred { border-bottom: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
-  .cred:last-child { border-bottom: none; }
-  .cred-top { display: flex; align-items: center; gap: 10px; }
-  .cred-name { font-weight: 600; }
-  .cred-meta { font-size: 12px; color: var(--text-faint); }
+  .btn {
+    all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 500; line-height: 1;
+    padding: 7px 11px; border-radius: var(--radius-sm);
+    border: 1px solid var(--line-strong); color: var(--text); background: transparent;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #0b0b10; }
+  .btn.primary:hover { filter: brightness(1.06); background: var(--accent); }
+  .btn.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+  .btn.danger:hover { background: color-mix(in srgb, var(--bad) 12%, transparent); }
+  .btn.sm { padding: 5px 8px; font-size: 11.5px; }
+  .btn[disabled] { opacity: 0.5; cursor: default; }
 
-  .meter { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-  .meter-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; }
-  .meter-top .k { color: var(--text-faint); font-weight: 600; }
-  .meter-top .v { color: var(--text-dim); font-variant-numeric: tabular-nums; }
-  .bar { height: 6px; border-radius: 999px; background: var(--bg-elev-2); overflow: hidden; }
-  .bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.3s; }
-  .bar > span.ok { background: var(--ok); }
-  .bar > span.warn { background: var(--warn); }
-  .bar > span.bad { background: var(--bad); }
+  input, select, textarea {
+    font: inherit; font-size: 12.5px; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm); padding: 7px 9px; width: 100%; outline: none;
+  }
+  textarea { resize: vertical; font-family: var(--mono); font-size: 12px; line-height: 1.55; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  input[type="checkbox"] { width: auto; accent-color: var(--accent); }
 
-  .table { width: 100%; border-collapse: collapse; }
-  .table th, .table td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 12.5px; }
-  .table th { color: var(--text-faint); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; }
-  .table tr:last-child td { border-bottom: none; }
-  .table td.num { font-variant-numeric: tabular-nums; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field > label { font-size: 11.5px; color: var(--dim); font-weight: 500; }
+  .field .desc { font-size: 11.5px; color: var(--faint); }
+  .field > .btn { align-self: flex-start; }
 
-  .empty { padding: 28px 16px; text-align: center; color: var(--text-faint); font-size: 13px; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .row.wrap { flex-wrap: wrap; }
+  .spacer { flex: 1 1 auto; }
+  .row > input:not([type="checkbox"]):not([type="radio"]), .row > select { flex: 1 1 auto; width: auto; min-width: 0; }
+  .row > .btn { flex: none; }
 
-  .toast-wrap { position: fixed; bottom: 18px; right: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+  .kv { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 8px 16px; font-size: 12.5px; }
+  .kv dt { color: var(--dim); }
+  .kv dd { margin: 0; }
+
+  .switch { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; font-size: 12.5px; }
+  .switch input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none; position: relative; flex: none;
+    width: 30px; height: 17px; border-radius: 999px; cursor: pointer; margin: 0;
+    background: var(--surface-2); border: 1px solid var(--line-strong);
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+  .switch input[type="checkbox"]::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px;
+    border-radius: 50%; background: var(--faint);
+    transition: transform 0.12s ease, background 0.12s ease;
+  }
+  .switch input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+  .switch input[type="checkbox"]:checked::after { transform: translateX(13px); background: #0b0b10; }
+  .switch input[type="checkbox"]:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .list { display: flex; flex-direction: column; }
+  .list > * + * { border-top: 1px solid var(--line); }
+
+  .account { padding: 14px 16px; display: flex; flex-direction: column; gap: 11px; }
+  .account-top { display: flex; align-items: center; gap: 10px; }
+  .account-name { font-size: 13px; font-weight: 600; }
+  .account-meta { font-size: 11.5px; color: var(--faint); margin-top: 2px; }
+  .account-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .windows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .window { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .window .meter { background: var(--bg); }
+  .window .top { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--dim); margin-bottom: 5px; }
+  .window .top b { color: var(--text); font-weight: 600; }
+  .window .sub { font-size: 11px; color: var(--faint); margin-top: 4px; }
+
+  .endpoint { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .endpoint:last-child { border-bottom: 0; }
+  .endpoint .label { width: 72px; color: var(--dim); font-size: 12px; flex: none; }
+  .endpoint .value { flex: 1; font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .snippet {
+    background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm);
+    padding: 11px 12px; font-family: var(--mono); font-size: 11.5px; line-height: 1.7;
+    color: var(--dim); overflow-x: auto; white-space: pre;
+  }
+  .snippet b { color: var(--text); font-weight: 500; }
+
+  .empty { padding: 26px 16px; text-align: center; color: var(--faint); font-size: 12.5px; }
+
+  .toast-wrap { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 40; }
   .toast {
-    background: var(--bg-elev-2); border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm); padding: 9px 13px; font-size: 12.5px;
-    box-shadow: var(--shadow); min-width: 220px; max-width: 340px;
+    background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text);
+    border-radius: var(--radius-sm); padding: 9px 12px; font-size: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); max-width: 380px;
   }
-  .toast.err { border-color: var(--bad); color: var(--bad); }
-  .toast.ok { border-color: var(--ok); }
+  .toast.err { border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
 
   .overlay {
-    position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) 82%, transparent);
-    display: grid; place-items: center; z-index: 100; backdrop-filter: blur(6px);
+    position: fixed; inset: 0; display: grid; place-items: center; z-index: 30;
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(4px);
   }
-
-  .login-card { width: min(360px, calc(100% - 28px)); background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 22px; display: flex; flex-direction: column; gap: 14px; }
-  .login-card h2 { margin: 0; font-size: 15px; }
-  .login-card p { margin: 0; font-size: 12.5px; color: var(--text-faint); }
-
-  .theme-picker { display: flex; gap: 6px; }
-  .theme-swatch {
-    width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border-strong);
-    cursor: pointer; padding: 0;
+  .overlay.hidden { display: none; }
+  .login {
+    width: min(380px, calc(100vw - 32px)); background: var(--surface);
+    border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 22px;
+    display: flex; flex-direction: column; gap: 14px;
   }
-  .theme-swatch.active { box-shadow: 0 0 0 2px var(--accent); }
-  .theme-swatch[data-theme="linear"] { background: linear-gradient(135deg, #08090a, #5e6ad2); }
-  .theme-swatch[data-theme="midnight"] { background: linear-gradient(135deg, #0a0f1a, #3b82f6); }
-  .theme-swatch[data-theme="paper"] { background: linear-gradient(135deg, #ffffff, #5b57d1); }
-  .theme-swatch[data-theme="forest"] { background: linear-gradient(135deg, #0b1210, #34b38a); }
+  .login h2 { font-size: 14px; }
+  .login p { font-size: 12px; color: var(--dim); }
+  .login .hint { font-size: 11.5px; color: var(--faint); min-height: 15px; }
 
-  .hint-line { font-size: 12px; color: var(--text-faint); }
-  .mono { font-family: var(--mono); font-size: 12px; }
-  .hidden { display: none !important; }
+  .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); overflow: hidden; }
+  .seg button { all: unset; cursor: pointer; padding: 6px 11px; font-size: 12px; color: var(--dim); }
+  .seg button + button { border-left: 1px solid var(--line-strong); }
+  .seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); font-weight: 500; }
 
-  .scroll-box { max-height: 320px; overflow-y: auto; }
-
-  .kv { display: grid; grid-template-columns: 160px 1fr; gap: 8px 14px; font-size: 12.5px; }
-  .kv .k { color: var(--text-faint); }
-  .kv .v { color: var(--text-dim); }
-
-  @media (max-width: 1024px) {
-    .app { grid-template-columns: 174px minmax(0, 1fr); }
-    .grid.cols-3, .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  details.panel { border-top: 1px solid var(--line); }
+  details.panel > summary {
+    cursor: pointer; padding: 13px 16px; font-size: 12.5px; font-weight: 500; list-style: none;
+    display: flex; align-items: center; gap: 8px;
   }
+  details.panel > summary::-webkit-details-marker { display: none; }
+  details.panel > summary::before { content: "›"; color: var(--faint); transition: transform 0.12s; }
+  details.panel[open] > summary::before { transform: rotate(90deg); }
+  details.panel > .panel-body { padding: 0 16px 16px; }
 
-  /* Keep navigation labels visible and scroll wide tables within their cards. */
-  @media (max-width: 720px) {
-    .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-    .sidebar { padding: 8px 10px; border-right: 0; border-bottom: 1px solid var(--border); }
-    .sidebar .brand, .sidebar-footer .theme-picker { display: none; }
-    .nav { flex-direction: row; overflow-x: auto; }
-    .nav-item { flex: none; width: auto; white-space: nowrap; }
-    .nav-item .dot { display: none; }
-    .sidebar-footer { margin-top: 0; padding: 0 8px; border-top: 0; }
-    .sidebar-footer .conn { padding: 3px 0 0; }
-    .topbar, .card-head, .cred-top { flex-wrap: wrap; }
-    .topbar { gap: 8px; padding: 10px 14px; }
-    .grid.cols-2, .grid.cols-3, .grid.cols-4 { grid-template-columns: minmax(0, 1fr); }
-    .kv { grid-template-columns: minmax(0, 1fr); }
-    .content { padding: 14px; }
-    .toast { max-width: calc(100vw - 36px); }
-  }
+  .mono-key { font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em; }
+  .muted { color: var(--faint); }
+  .right { text-align: right; }
+  .wrap-any { overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
 <div class="app">
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-mark">CP</div>
-      <span>CLIProxy Console</span>
-    </div>
+  <aside class="rail">
+    <div class="brand"><b>CLIProxy</b><span>console</span></div>
     <nav class="nav" aria-label="Console">
-      <button class="nav-item active" data-view="overview"><span class="dot"></span>Overview</button>
-      <button class="nav-item" data-view="subscriptions"><span class="dot"></span>Subscriptions</button>
-      <button class="nav-item" data-view="routing"><span class="dot"></span>Routing</button>
-      <button class="nav-item" data-view="keys"><span class="dot"></span>Client keys</button>
-      <button class="nav-item" data-view="logins"><span class="dot"></span>Logins</button>
-      <button class="nav-item" data-view="activity"><span class="dot"></span>Activity</button>
-      <button class="nav-item" data-view="config"><span class="dot"></span>Config</button>
-      <button class="nav-item" data-view="api"><span class="dot"></span>API</button>
-      <button class="nav-item" data-view="settings"><span class="dot"></span>Settings</button>
+      <button data-view="overview">Overview</button>
+      <button data-view="accounts">Accounts</button>
+      <button data-view="routing">Routing</button>
+      <button data-view="usage">Usage</button>
+      <button data-view="settings">Settings</button>
     </nav>
-    <div class="sidebar-footer">
-      <div class="conn"><span class="status-dot" id="connDot"></span><span id="connText">Not connected</span></div>
-    </div>
+    <div class="rail-foot"><span class="dot" id="connDot"></span><span id="connText">Not connected</span></div>
   </aside>
 
   <div class="main">
     <header class="topbar">
       <h1 id="viewTitle">Overview</h1>
       <span class="spacer"></span>
-      <label class="toggle" title="Reload data on an interval">
-        <input type="checkbox" id="autoRefresh" />
-        <span class="track"></span>
-        <span class="hint-line">Auto refresh</span>
-      </label>
+      <label class="switch" title="Reload every 15 seconds"><input type="checkbox" id="autoRefresh" />Auto refresh</label>
       <button class="btn" id="refreshBtn">Refresh</button>
       <button class="btn" id="logoutBtn">Sign out</button>
     </header>
-    <main class="content">
-      <div class="content-inner" id="viewRoot"></div>
-    </main>
+    <main class="content"><div id="viewRoot" class="stack"></div></main>
   </div>
 </div>
 
 <div class="toast-wrap" id="toasts"></div>
 
 <div class="overlay" id="loginOverlay">
-  <form class="login-card" id="loginForm">
-    <h2>Connect to CLIProxy</h2>
-    <p>The management key from <span class="mono">management.secret-key</span> is required. It stays in this browser tab only.</p>
+  <form class="login" id="loginForm">
+    <div>
+      <h2>Connect to CLIProxy</h2>
+      <p style="margin-top:6px">Use the management key from <code>management.secret-key</code>. It is kept in this tab only.</p>
+    </div>
     <div class="field">
       <label for="keyInput">Management key</label>
       <input type="password" id="keyInput" autocomplete="current-password" placeholder="Enter management key" />
     </div>
     <div class="row">
       <button class="btn primary" type="submit">Connect</button>
-      <span class="hint-line" id="loginHint"></span>
+      <span class="hint" id="loginHint"></span>
     </div>
   </form>
 </div>
@@ -434,113 +327,135 @@
 <script>
 "use strict";
 
-const API = "";
 const THEMES = ["linear", "midnight", "paper", "forest"];
+const STORAGE_KEY = "cpa.console.key";
 
 const state = {
   key: "",
   view: "overview",
+  theme: "linear",
   config: null,
   configETag: "",
-  credentials: [],
+  accounts: [],
   insights: null,
   preview: { providers: "claude", model: "", data: null },
-  autoRefresh: false,
   observedAt: null,
+  autoRefresh: false,
+  login: null,
   yaml: { text: null, etag: "", loading: false },
   api: { method: "GET", path: "/v8/management/config", body: "", result: null, busy: false },
-  login: null,
+  logs: { text: null, error: "", loading: false },
+  revealKey: false,
+  panels: { yaml: false, api: false },
 };
 
 let toastSeq = 0;
 let loadSequence = 0;
+let loginTimer = null;
 
-function toast(message, kind) {
-  const wrap = document.getElementById("toasts");
-  const el = document.createElement("div");
-  el.className = "toast" + (kind ? " " + kind : "");
-  el.textContent = message;
-  el.dataset.id = String(++toastSeq);
-  wrap.appendChild(el);
-  setTimeout(() => { el.remove(); }, kind === "err" ? 6000 : 3200);
-}
+/* ---------- primitives ---------- */
 
-function applyTheme(theme) {
-  const next = THEMES.includes(theme) ? theme : "linear";
-  document.documentElement.setAttribute("data-theme", next);
-  localStorage.setItem("cpa.console.theme", next);
-}
+function $(id) { return document.getElementById(id); }
 
 function escapeHTML(value) {
   return String(value == null ? "" : value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-async function api(path, options, includeETag = false) {
+function toast(message, kind) {
+  const el = document.createElement("div");
+  el.className = "toast" + (kind === "err" ? " err" : "");
+  el.textContent = message;
+  el.dataset.id = String(++toastSeq);
+  $("toasts").appendChild(el);
+  setTimeout(() => el.remove(), kind === "err" ? 6000 : 3000);
+}
+
+async function copyText(text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast((label || "Copied") + " to clipboard");
+  } catch (_) {
+    toast("Copy failed — select the text manually", "err");
+  }
+}
+
+async function api(path, options, includeETag) {
   const opts = Object.assign({ method: "GET" }, options || {});
   opts.headers = Object.assign({ "Authorization": "Bearer " + state.key }, opts.headers || {});
   if (opts.body != null && typeof opts.body !== "string") {
     opts.headers["Content-Type"] = "application/json";
     opts.body = JSON.stringify(opts.body);
   }
-  const res = await fetch(API + path, opts);
+  const res = await fetch(path, opts);
   const text = await res.text();
   let data = null;
-  if (text) {
-    try { data = JSON.parse(text); } catch (_) { data = text; }
-  }
+  if (text) { try { data = JSON.parse(text); } catch (_) { data = text; } }
   if (!res.ok) {
-    const message = data && data.error ? data.error : ("HTTP " + res.status);
+    const message = data && data.error ? data.error : "HTTP " + res.status;
     const err = new Error(message);
     err.status = res.status;
     err.data = data;
     throw err;
   }
-  return includeETag ? { data, etag: res.headers.get("ETag") } : data;
+  return includeETag ? { data: data, etag: res.headers.get("ETag") } : data;
 }
 
-function setConnected(online, label) {
-  const dot = document.getElementById("connDot");
-  dot.classList.toggle("online", online === true);
-  dot.classList.toggle("offline", online === false);
-  document.getElementById("connText").textContent = label;
-}
-
-/* ---------- formatting helpers ---------- */
-
-function fmtDuration(seconds) {
-  if (seconds == null || !isFinite(seconds)) return "";
-  let s = Math.max(0, Math.round(seconds));
-  const days = Math.floor(s / 86400); s -= days * 86400;
-  const hours = Math.floor(s / 3600); s -= hours * 3600;
-  const mins = Math.floor(s / 60); s -= mins * 60;
-  const parts = [];
-  if (days) parts.push(days + "d");
-  if (hours) parts.push(hours + "h");
-  if (mins) parts.push(mins + "m");
-  if (!parts.length) parts.push(s + "s");
-  return parts.join(" ");
-}
+/* ---------- formatting ---------- */
 
 function fmtDate(value) {
   if (!value) return "";
   const d = new Date(value);
   if (isNaN(d.getTime())) return String(value);
-  return d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function fmtIn(value) {
+  if (!value) return "";
+  const ms = new Date(value).getTime() - Date.now();
+  if (isNaN(ms)) return "";
+  if (ms <= 0) return "due";
+  return "in " + fmtDuration(ms / 1000);
+}
+
+function fmtDuration(seconds) {
+  if (seconds == null || !isFinite(seconds)) return "";
+  let s = Math.max(0, Math.round(seconds));
+  const d = Math.floor(s / 86400); s -= d * 86400;
+  const h = Math.floor(s / 3600); s -= h * 3600;
+  const m = Math.floor(s / 60); s -= m * 60;
+  const parts = [];
+  if (d) parts.push(d + "d");
+  if (h) parts.push(h + "h");
+  if (m) parts.push(m + "m");
+  if (!parts.length) parts.push(s + "s");
+  return parts.join(" ");
 }
 
 function pct(value) {
-  if (value == null || !isFinite(value)) return "";
+  if (value == null || !isFinite(value)) return "—";
   return Math.round(value * 100) + "%";
 }
 
-function meterClass(utilization) {
-  if (utilization >= 1) return "bad";
-  if (utilization >= 0.8) return "warn";
-  return "ok";
+function clampPct(value) {
+  return Math.min(100, Math.max(0, (value || 0) * 100));
+}
+
+/* ---------- quota helpers ---------- */
+
+function newestQuota(account) {
+  const map = account && account.model_quotas ? account.model_quotas : {};
+  let best = null;
+  for (const model of Object.keys(map)) {
+    const q = map[model];
+    if (!q || !q.signals || !Object.keys(q.signals).length) continue;
+    const at = Date.parse(q.observed_at || "") || 0;
+    if (!best || at > best.at) best = { at: at, signals: q.signals, model: model };
+  }
+  if (!best && account && account.quota && account.quota.signals && Object.keys(account.quota.signals).length) {
+    best = { at: 0, signals: account.quota.signals, model: "" };
+  }
+  return best;
 }
 
 function readSignal(signals, window, field) {
@@ -552,181 +467,247 @@ function readSignal(signals, window, field) {
   return "";
 }
 
-function quotaWindows(quota) {
-  const signals = (quota && quota.signals) || null;
+function windowsFor(account) {
+  const q = newestQuota(account);
   const out = [];
-  for (const window of ["5h", "7d"]) {
-    const utilRaw = readSignal(signals, window, "Utilization");
-    const resetRaw = readSignal(signals, window, "Reset");
-    const status = readSignal(signals, window, "Status");
+  if (!q) return out;
+  for (const w of ["5h", "7d"]) {
+    const utilRaw = readSignal(q.signals, w, "Utilization");
+    const resetRaw = readSignal(q.signals, w, "Reset");
+    const status = readSignal(q.signals, w, "Status");
     if (!utilRaw && !resetRaw && !status) continue;
-    const util = parseFloat(utilRaw);
+    const parsed = utilRaw === "" ? NaN : parseFloat(utilRaw);
+    const util = isFinite(parsed) ? parsed : null;
     const resetAt = resetRaw ? new Date(parseInt(resetRaw, 10) * 1000) : null;
-    if (resetAt && resetAt.getTime() <= Date.now()) continue;
-    out.push({
-      window,
-      utilization: isFinite(util) ? util : null,
-      resetAt: resetAt && !isNaN(resetAt.getTime()) ? resetAt : null,
-      status: status,
-    });
+    out.push({ name: w, util: util, resetAt: resetAt && !isNaN(resetAt.getTime()) ? resetAt : null, status: status });
   }
   return out;
 }
 
+function quotaBadgeClass(util) {
+  if (util == null) return "";
+  if (util >= 0.95) return "bad";
+  if (util >= 0.75) return "warn";
+  return "";
+}
+
+/* ---------- shared fragments ---------- */
+
+function statusBadge(account) {
+  if (account.disabled) return '<span class="badge bad">disabled</span>';
+  if (account.requires_sign_in) return '<span class="badge warn">sign in</span>';
+  if (account.unavailable) return '<span class="badge warn">cooldown</span>';
+  return '<span class="badge ok">active</span>';
+}
+
+function windowBlock(w) {
+  if (!w) return "";
+  const util = w.util == null ? 0 : w.util;
+  return `
+    <div class="window">
+      <div class="top"><span>${escapeHTML(w.name)} window</span><b>${w.util == null ? "unknown" : pct(w.util)}</b></div>
+      <div class="meter"><i class="${quotaBadgeClass(w.util)}" style="width:${clampPct(util)}%"></i></div>
+      <div class="sub">${w.resetAt ? "renews " + escapeHTML(fmtIn(w.resetAt)) : "no renewal seen"}${w.status ? " · " + escapeHTML(w.status) : ""}</div>
+    </div>`;
+}
+
+function accountLabel(account) {
+  return account.label || account.email || account.name || "account";
+}
+
 /* ---------- views ---------- */
 
-const VIEW_TITLES = {
+const TITLES = {
   overview: "Overview",
-  subscriptions: "Subscriptions",
+  accounts: "Accounts",
   routing: "Routing",
-  keys: "Client keys",
-  logins: "Logins",
-  activity: "Activity",
-  config: "Config",
-  api: "API",
+  usage: "Usage",
   settings: "Settings",
 };
 
 function renderShell() {
-  const root = document.getElementById("viewRoot");
-  document.getElementById("viewTitle").textContent = VIEW_TITLES[state.view] || "Overview";
-  document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === state.view));
-  if (state.view !== "logins") stopLoginPolling();
-  if (!state.key) {
-    root.innerHTML = "";
-    return;
-  }
-  switch (state.view) {
-    case "overview": return renderOverview(root);
-    case "subscriptions": return renderSubscriptions(root);
-    case "routing": return renderRouting(root);
-    case "keys": return renderKeys(root);
-    case "logins": return renderLogins(root);
-    case "activity": return renderActivity(root);
-    case "config": return renderConfigFile(root);
-    case "api": return renderAPI(root);
-    case "settings": return renderSettings(root);
-  }
-}
-
-function emptyCard(message) {
-  return `<div class="card"><div class="empty">${escapeHTML(message)}</div></div>`;
+  $("viewTitle").textContent = TITLES[state.view] || "Overview";
+  document.querySelectorAll(".nav button").forEach((b) => {
+    if (b.dataset.view === state.view) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  if (state.view !== "accounts") stopLoginPolling();
+  const root = $("viewRoot");
+  if (!state.key) { root.innerHTML = ""; return; }
+  if (state.view === "overview") renderOverview(root);
+  else if (state.view === "accounts") renderAccounts(root);
+  else if (state.view === "routing") renderRouting(root);
+  else if (state.view === "usage") renderUsage(root);
+  else renderSettings(root);
 }
 
 function renderOverview(root) {
-  const creds = state.credentials || [];
-  const activeCreds = creds.filter((c) => !c.disabled);
-  const strategy = state.insights?.strategy || state.config?.routing?.strategy || "round-robin";
-  const affinity = state.config && state.config.routing ? !!state.config.routing["session-affinity"] : false;
-  const providerCounts = Object.create(null);
-  for (const cred of creds) {
-    const key = cred.provider || "unknown";
-    providerCounts[key] = (providerCounts[key] || 0) + 1;
-  }
-  const providerLine = Object.keys(providerCounts).length
-    ? Object.entries(providerCounts).map(([k, v]) => `${k} ${v}`).join(", ")
-    : "No credentials loaded";
+  const accounts = state.accounts || [];
+  const active = accounts.filter((a) => !a.disabled);
+  const strategy = state.insights && state.insights.strategy || (state.config && state.config.routing && state.config.routing.strategy) || "round-robin";
+  const affinity = !!(state.config && state.config.routing && state.config.routing["session-affinity"]);
+  const success = accounts.reduce((n, a) => n + (a.success || 0), 0);
+  const failed = accounts.reduce((n, a) => n + (a.failed || 0), 0);
+  const total = success + failed;
+  const port = (state.config && state.config.server && state.config.server.port) || 8317;
+  const host = (state.config && state.config.server && state.config.server.host) || "127.0.0.1";
+  const base = "http://" + host + ":" + port;
+  const key = state.key || "";
 
-  let insights = "";
-  if (state.insights && state.insights.credentials && state.insights.credentials.length) {
-    const withReset = state.insights.credentials.filter((c) => c.has_reset && !c.disabled);
-    const next = withReset.slice().sort((a, b) => a.reset_in_seconds - b.reset_in_seconds)[0];
-    if (next) {
-      insights = `<div class="stat"><div class="label">Next renewal</div><div class="value">${escapeHTML(next.label || next.name)}</div><div class="sub">in ${escapeHTML(fmtDuration(next.reset_in_seconds))} · ${escapeHTML(fmtDate(next.reset_at))}</div></div>`;
-    }
-  }
-
-  const cards = [];
-  cards.push(`<div class="stat"><div class="label">Strategy</div><div class="value">${escapeHTML(strategy)}</div><div class="sub">affinity ${affinity ? "on" : "off"}</div></div>`);
-  cards.push(`<div class="stat"><div class="label">Credentials</div><div class="value">${activeCreds.length}<span style="font-size:13px;color:var(--text-faint)"> / ${creds.length}</span></div><div class="sub">${escapeHTML(providerLine)}</div></div>`);
-  cards.push(`<div class="stat"><div class="label">Server</div><div class="value">:${escapeHTML((state.config && state.config.server && state.config.server.port) || "?")}</div><div class="sub">${escapeHTML((state.config && state.config.server && state.config.server.host) || "all interfaces")}</div></div>`);
-  if (insights) cards.push(insights);
-
-  const rows = creds.slice(0, 6).map((cred) => {
-    const windows = quotaWindows(cred.quota);
-    const cells = windows.map((w) => {
-      if (w.utilization == null) return `<span class="badge">${escapeHTML(w.window)} unknown</span>`;
-      return `<span class="badge ${w.utilization >= 1 ? "bad" : w.utilization >= 0.8 ? "warn" : "ok"}">${escapeHTML(w.window)} ${pct(w.utilization)}</span>`;
-    }).join(" ");
-    return `<tr><td>${escapeHTML(cred.label || cred.name)}</td><td>${escapeHTML(cred.provider)}</td><td>${cells || '<span class="badge">no data</span>'}</td><td class="num">${escapeHTML(String(cred.success || 0))}</td><td class="num">${escapeHTML(String(cred.failed || 0))}</td></tr>`;
-  }).join("");
+  const rows = accounts.map((a) => `
+    <tr>
+      <td>${escapeHTML(accountLabel(a))}<div class="muted" style="font-size:11px">${escapeHTML(a.provider || a.type || "")}</div></td>
+      <td>${statusBadge(a)}</td>
+      <td>${windowsFor(a).map((w) => `<span class="badge ${quotaBadgeClass(w.util)}">${escapeHTML(w.name)} ${pct(w.util)}</span>`).join(" ") || '<span class="muted">no quota yet</span>'}</td>
+      <td class="num">${escapeHTML(String(a.success || 0))}</td>
+      <td class="num">${escapeHTML(String(a.failed || 0))}</td>
+    </tr>`).join("");
 
   root.innerHTML = `
-    <div class="grid cols-${cards.length}">${cards.join("")}</div>
-    <div class="card">
-      <div class="card-head"><h2>Subscriptions at a glance</h2><span class="spacer"></span><span class="hint">${escapeHTML(state.observedAt ? "observed " + fmtDate(state.observedAt) : "")}</span></div>
-      <div class="card-body tight table-scroll">
-        ${rows ? `<table class="table"><thead><tr><th>Account</th><th>Provider</th><th>Usage windows</th><th>Success</th><th>Failed</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="empty">No credentials found.</div>`}
+    <div class="grid three">
+      <div class="card stat">
+        <div class="k">Runtime</div>
+        <div class="v">${active.length} / ${accounts.length} accounts</div>
+        <div class="s">${escapeHTML(base)} · config v${escapeHTML(String((state.config && state.config["config-version"]) || 8))}</div>
+      </div>
+      <div class="card stat">
+        <div class="k">Routing</div>
+        <div class="v">${escapeHTML(strategy)}</div>
+        <div class="s">session affinity ${affinity ? "on" : "off"}</div>
+      </div>
+      <div class="card stat">
+        <div class="k">Traffic</div>
+        <div class="v">${total ? Math.round((success / total) * 100) + "%" : "—"}</div>
+        <div class="s">${success} ok · ${failed} failed</div>
       </div>
     </div>
-  `;
+
+    <div class="card">
+      <div class="card-head"><h2>Connect a client</h2><span class="spacer"></span><span class="note">same endpoint for every client</span></div>
+      <div class="card-body">
+        <div class="endpoint">
+          <span class="label">Claude</span>
+          <span class="value">${escapeHTML(base)}</span>
+          <button class="btn sm" data-copy="${escapeHTML(base)}">Copy</button>
+        </div>
+        <div class="endpoint">
+          <span class="label">OpenAI</span>
+          <span class="value">${escapeHTML(base)}/v1</span>
+          <button class="btn sm" data-copy="${escapeHTML(base)}/v1">Copy</button>
+        </div>
+        <div class="endpoint">
+          <span class="label">Gemini</span>
+          <span class="value">${escapeHTML(base)}</span>
+          <button class="btn sm" data-copy="${escapeHTML(base)}">Copy</button>
+        </div>
+        <div class="endpoint">
+          <span class="label">API key</span>
+          <span class="value mono-key">${state.revealKey ? escapeHTML(key) : "••••••"}</span>
+          <button class="btn sm" data-reveal="1">${state.revealKey ? "Hide" : "Show"}</button>
+          <button class="btn sm" data-copy="${escapeHTML(key)}">Copy</button>
+        </div>
+        <div class="snippet" style="margin-top:14px">export ANTHROPIC_BASE_URL=<b>${escapeHTML(base)}</b>
+export ANTHROPIC_AUTH_TOKEN=<b>${escapeHTML(state.revealKey ? key : "your-key")}</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Accounts</h2><span class="spacer"></span><button class="btn sm" data-goto="accounts">Manage</button></div>
+      <div class="card-body tight table-scroll">
+        ${rows ? `<table class="table"><thead><tr><th>Account</th><th>Status</th><th>Quota</th><th class="num">OK</th><th class="num">Fail</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">No accounts yet. Add one from the Accounts page.</div>'}
+      </div>
+    </div>`;
+
+  root.querySelectorAll("[data-copy]").forEach((el) => el.addEventListener("click", () => copyText(el.dataset.copy)));
+  root.querySelectorAll("[data-goto]").forEach((el) => el.addEventListener("click", () => { state.view = el.dataset.goto; renderShell(); }));
+  root.querySelectorAll("[data-reveal]").forEach((el) => el.addEventListener("click", () => { state.revealKey = !state.revealKey; renderShell(); }));
 }
 
-function renderSubscriptions(root) {
-  const creds = state.credentials || [];
-  const items = creds.map((cred) => {
-    const windows = quotaWindows(cred.quota);
-    const meters = windows.map((w) => {
-      const util = w.utilization == null ? 0 : w.utilization;
-      const cls = w.utilization == null ? "" : meterClass(util);
-      const resetLine = w.resetAt ? `renews ${escapeHTML(fmtDate(w.resetAt))}` : "no reset time";
-      const statusBadge = w.status ? `<span class="badge ${w.status === "allowed" ? "ok" : w.status === "rejected" ? "bad" : ""}">${escapeHTML(w.status)}</span>` : "";
-      return `
-        <div class="meter">
-          <div class="meter-top"><span class="k">${escapeHTML(w.window)} window</span><span class="v">${w.utilization == null ? "unknown" : pct(util) + " used"} · ${resetLine} ${statusBadge}</span></div>
-          <div class="bar"><span class="${cls}" style="width:${Math.min(100, Math.max(0, util * 100))}%"></span></div>
-        </div>`;
-    }).join("");
-    const statusBadge = cred.disabled
-      ? '<span class="badge bad">disabled</span>'
-      : cred.unavailable
-        ? '<span class="badge warn">cooldown</span>'
-        : '<span class="badge ok">active</span>';
+const OAUTH_PROVIDERS = [
+  { id: "claude", name: "Claude" },
+  { id: "codex", name: "Codex" },
+  { id: "copilot", name: "Copilot" },
+  { id: "antigravity", name: "Antigravity" },
+  { id: "kimi", name: "Kimi" },
+  { id: "xai", name: "xAI" },
+  { id: "devin", name: "Devin" },
+];
+
+function renderAccounts(root) {
+  const accounts = state.accounts || [];
+  const session = state.login;
+
+  const cards = accounts.map((a) => {
+    const windows = windowsFor(a);
+    const tokenLine = a.access_token_expires_at ? "token renews " + fmtIn(a.access_token_expires_at) : "";
     return `
-      <div class="cred">
-        <div class="cred-top">
-          <div>
-            <div class="cred-name">${escapeHTML(cred.label || cred.email || cred.name)}</div>
-            <div class="cred-meta">${escapeHTML(cred.provider)} · ${escapeHTML(cred.email || cred.account || "")} · index ${escapeHTML(cred.auth_index || "")}</div>
+      <div class="account">
+        <div class="account-top">
+          <div style="min-width:0">
+            <div class="account-name">${escapeHTML(accountLabel(a))}</div>
+            <div class="account-meta">${escapeHTML(a.provider || a.type || "")}${tokenLine ? " · " + escapeHTML(tokenLine) : ""}</div>
           </div>
-          <span class="spacer" style="flex:1"></span>
-          ${statusBadge}
-          <label class="toggle" title="Enable or disable this credential">
-            <input type="checkbox" data-cred-toggle="${escapeHTML(cred.name)}" data-auth-index="${escapeHTML(cred.auth_index || "")}" aria-label="Enable ${escapeHTML(cred.label || cred.name)}" ${cred.disabled ? "" : "checked"} />
-            <span class="track"></span>
+          <span class="spacer"></span>
+          ${statusBadge(a)}
+          <label class="switch" title="Enable or disable this account">
+            <input type="checkbox" data-toggle="${escapeHTML(a.name)}" data-index="${escapeHTML(a.auth_index || "")}" ${a.disabled ? "" : "checked"} />
           </label>
-          <button class="btn sm" data-cred-reset="${escapeHTML(cred.auth_index || "")}">Reset cooldown</button>
-          <button class="btn sm danger" data-cred-remove="${escapeHTML(cred.name)}">Remove</button>
         </div>
-        ${meters ? `<div class="grid cols-2">${meters}</div>` : '<div class="hint-line">No quota data observed yet. It appears after the next upstream response.</div>'}
-        ${cred.status_message ? `<div class="hint-line">${escapeHTML(cred.status_message)}</div>` : ""}
+        <div class="windows">
+          ${windows.length ? windows.map(windowBlock).join("") : '<div class="section-note">Quota appears after the first request through this account.</div>'}
+        </div>
+        <div class="account-actions">
+          <button class="btn sm" data-reauth="${escapeHTML(a.provider || a.type || "")}">Re-authorize</button>
+          <button class="btn sm" data-cooldown="${escapeHTML(a.auth_index || "")}">Reset cooldown</button>
+          <button class="btn sm danger" data-remove="${escapeHTML(a.name)}">Remove</button>
+        </div>
       </div>`;
   }).join("");
 
+  let loginPanel = "";
+  if (session) {
+    loginPanel = `
+      <div class="card">
+        <div class="card-head"><h2>Waiting for ${escapeHTML(session.provider)}</h2><span class="spacer"></span><span class="badge ${session.status === "error" ? "bad" : "warn"}">${escapeHTML(session.status)}</span></div>
+        <div class="card-body">
+          <p class="section-note">Finish signing in on the page that opened. The account is saved automatically.</p>
+          ${session.user_code ? `<div class="kv" style="margin-top:10px"><dt>Device code</dt><dd class="mono-key" style="font-size:15px;letter-spacing:2px">${escapeHTML(session.user_code)}</dd></div>` : ""}
+          ${session.error ? `<p class="section-note" style="margin-top:8px">${escapeHTML(session.error)}</p>` : ""}
+          <div class="row wrap" style="margin-top:12px">
+            ${session.url ? `<a class="btn primary" href="${escapeHTML(session.url)}" target="_blank" rel="noreferrer">Open sign-in page</a>` : ""}
+            <button class="btn" id="cancelLogin">Cancel</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
   root.innerHTML = `
     <div class="card">
-      <div class="card-head">
-        <h2>Subscriptions</h2>
-        <span class="spacer"></span>
-        <span class="hint">Usage is per account, shared across sessions</span>
-        <input type="file" id="credUpload" accept=".json,application/json" multiple style="display:none" />
-        <button class="btn sm" id="uploadCred">Add credential file</button>
-        <button class="btn sm" id="refreshCreds">Refresh tokens</button>
-      </div>
+      <div class="card-head"><h2>Accounts</h2><span class="spacer"></span><span class="note">usage is per subscription</span><button class="btn sm" id="refreshTokens">Refresh tokens</button></div>
       <div class="card-body tight">
-        ${items || '<div class="empty">No credentials found.</div>'}
+        ${cards ? `<div class="list">${cards}</div>` : '<div class="empty">No accounts connected yet.</div>'}
       </div>
     </div>
-    <div class="hint-line">Toggle disables a credential immediately. Reset cooldown clears quota and retry state for one credential.</div>
-  `;
 
-  document.querySelectorAll("[data-cred-toggle]").forEach((el) => {
+    <div class="card">
+      <div class="card-head"><h2>Add account</h2><span class="spacer"></span><span class="note">opens the provider sign-in</span></div>
+      <div class="card-body">
+        <div class="row wrap">${OAUTH_PROVIDERS.map((p) => `<button class="btn" data-login="${p.id}" ${session ? "disabled" : ""}>${escapeHTML(p.name)}</button>`).join("")}</div>
+        <div class="row wrap" style="margin-top:12px">
+          <input type="file" id="credUpload" accept="application/json,.json" multiple style="display:none" />
+          <button class="btn sm" id="uploadCred">Upload auth file</button>
+          <span class="section-note">For credentials exported from another machine.</span>
+        </div>
+      </div>
+    </div>
+    ${loginPanel}`;
+
+  root.querySelectorAll("[data-toggle]").forEach((el) => {
     el.addEventListener("change", async () => {
-      const name = el.dataset.credToggle;
       const disabled = !el.checked;
       try {
-        await api("/v8/management/credentials/status", { method: "PATCH", body: { name, auth_index: el.dataset.authIndex, disabled } });
-        toast(name + (disabled ? " disabled" : " enabled"), "ok");
+        await api("/v8/management/credentials/status", { method: "PATCH", body: { name: el.dataset.toggle, auth_index: el.dataset.index, disabled: disabled } });
+        toast(disabled ? "Account disabled" : "Account enabled");
         await loadAll();
       } catch (err) {
         toast(err.message, "err");
@@ -734,42 +715,54 @@ function renderSubscriptions(root) {
       }
     });
   });
-
-  document.querySelectorAll("[data-cred-reset]").forEach((el) => {
+  root.querySelectorAll("[data-cooldown]").forEach((el) => {
     el.addEventListener("click", async () => {
-      const authIndex = el.dataset.credReset;
-      if (!authIndex) return;
+      const idx = el.dataset.cooldown;
+      if (!idx) return;
       el.disabled = true;
       try {
-        await api("/v8/management/routing/cooldown/reset", { method: "POST", body: { auth_index: authIndex } });
-        toast("Cooldown reset", "ok");
+        await api("/v8/management/routing/cooldown/reset", { method: "POST", body: { auth_index: idx } });
+        toast("Cooldown cleared");
         await loadAll();
-      } catch (err) {
-        toast(err.message, "err");
-      } finally {
-        el.disabled = false;
-      }
+      } catch (err) { toast(err.message, "err"); el.disabled = false; }
     });
   });
-
-  document.querySelectorAll("[data-cred-remove]").forEach((el) => {
+  root.querySelectorAll("[data-remove]").forEach((el) => {
     el.addEventListener("click", async () => {
-      const name = el.dataset.credRemove;
-      if (!name || !window.confirm("Remove credential " + name + "?")) return;
+      const name = el.dataset.remove;
+      if (!window.confirm("Remove " + name + "?")) return;
       el.disabled = true;
       try {
         await api("/v8/management/credentials?name=" + encodeURIComponent(name), { method: "DELETE" });
-        toast(name + " removed", "ok");
+        toast("Account removed");
         await loadAll();
-      } catch (err) {
-        toast(err.message, "err");
-        el.disabled = false;
-      }
+      } catch (err) { toast(err.message, "err"); el.disabled = false; }
     });
   });
+  root.querySelectorAll("[data-reauth]").forEach((el) => {
+    el.addEventListener("click", () => startLogin(el.dataset.reauth, el));
+  });
+  root.querySelectorAll("[data-login]").forEach((el) => {
+    el.addEventListener("click", () => startLogin(el.dataset.login, el));
+  });
 
-  const uploadBtn = document.getElementById("uploadCred");
-  const uploadInput = document.getElementById("credUpload");
+  const cancel = $("cancelLogin");
+  if (cancel) cancel.addEventListener("click", cancelLogin);
+
+  const refresh = $("refreshTokens");
+  if (refresh) refresh.addEventListener("click", async () => {
+    refresh.disabled = true;
+    try {
+      const result = await api("/v8/management/credentials/refresh", { method: "POST", body: { all: true } });
+      const results = result.results || [];
+      const failed = results.filter((r) => !r.success);
+      toast(failed.length ? "Refreshed " + (results.length - failed.length) + "/" + results.length + " — " + (failed[0].error || "one failed") : "Tokens refreshed", failed.length ? "err" : "");
+      await loadAll();
+    } catch (err) { toast(err.message, "err"); } finally { refresh.disabled = false; }
+  });
+
+  const uploadBtn = $("uploadCred");
+  const uploadInput = $("credUpload");
   if (uploadBtn && uploadInput) {
     uploadBtn.addEventListener("click", () => uploadInput.click());
     uploadInput.addEventListener("change", async () => {
@@ -780,449 +773,40 @@ function renderSubscriptions(root) {
         for (const file of files) {
           const form = new FormData();
           form.append("file", file, file.name);
-          const res = await fetch("/v8/management/credentials", {
-            method: "POST",
-            headers: { "Authorization": "Bearer " + state.key },
-            body: form,
-          });
-          if (!res.ok) {
-            const text = await res.text();
-            throw new Error(file.name + ": " + (text || res.status));
-          }
+          const res = await fetch("/v8/management/credentials", { method: "POST", headers: { "Authorization": "Bearer " + state.key }, body: form });
+          if (!res.ok) throw new Error(file.name + ": " + (await res.text()));
         }
-        toast(files.length + " credential file(s) uploaded", "ok");
+        toast(files.length + " file(s) uploaded");
         uploadInput.value = "";
         await loadAll();
-      } catch (err) {
-        toast(err.message, "err");
-      } finally {
-        uploadBtn.disabled = false;
-      }
-    });
-  }
-
-  const refresh = document.getElementById("refreshCreds");
-  if (refresh) {
-    refresh.addEventListener("click", async () => {
-      refresh.disabled = true;
-      try {
-        const result = await api("/v8/management/credentials/refresh", { method: "POST", body: { all: true } });
-        const results = result.results || [];
-        const failed = results.filter((item) => !item.success);
-        if (failed.length) {
-          const first = failed[0].error;
-          const summary = "Refreshed " + (results.length - failed.length) + " of " + results.length + " credentials.";
-          toast(first ? summary + " " + first : summary, "err");
-        } else {
-          toast(results.length ? "Refreshed " + results.length + " credentials" : "No credentials support token refresh", "ok");
-        }
-        await loadAll();
-      } catch (err) {
-        toast(err.message, "err");
-      } finally {
-        refresh.disabled = false;
-      }
+      } catch (err) { toast(err.message, "err"); } finally { uploadBtn.disabled = false; }
     });
   }
 }
 
-async function saveRouting(partial) {
-  try {
-    await api("/v8/management/config/routing", { method: "PATCH", body: partial });
-    toast("Routing saved", "ok");
-    await loadAll();
-  } catch (err) {
-    toast(err.message, "err");
-  }
-}
-
-function renderRouting(root) {
-  const routing = (state.config && state.config.routing) || {};
-  const strategy = state.insights?.strategy || routing.strategy || "round-robin";
-  const resetFirst = routing["reset-first"] || {};
-  const window = state.insights?.window || resetFirst.window || "7d";
-  const minWeight = state.insights?.min_weight || resetFirst["min-weight"] || 1;
-  const affinity = !!routing["session-affinity"];
-  const affinityTTL = routing["session-affinity-ttl"] || "1h";
-  const rebind = routing["session-affinity-rebind-on"] || "any";
-
-  const strategies = [
-    { id: "round-robin", name: "Round robin", desc: "Flat rotation across every credential." },
-    { id: "weighted-round-robin", name: "Weighted", desc: "Smooth weighted rotation using each credential weight." },
-    { id: "fill-first", name: "Fill first", desc: "Burn one credential before moving to the next." },
-    { id: "reset-first", name: "Reset first", desc: "Prefer whichever subscription renews soonest while spreading load." },
-  ];
-
-  const insightRows = (state.preview.data?.credentials || []).map((c) => {
-    const share = c.share * 100;
-    const shareLabel = share > 0 && share < 0.1 ? "&lt;0.1" : Number(share.toFixed(1));
-    const util = c.has_utilization ? pct(c.utilization) : "unknown";
-    const reset = c.has_reset ? fmtDuration(c.reset_in_seconds) : "no reset";
-    return `<tr>
-      <td>${escapeHTML(c.label || c.name)}</td>
-      <td>${c.preferred ? '<span class="badge accent">preferred</span>' : ""}</td>
-      <td class="num">${escapeHTML(util)}</td>
-      <td class="num">${escapeHTML(reset)}</td>
-      <td class="num">${escapeHTML(String(c.weight))}</td>
-      <td style="width:160px"><div class="bar"><span style="width:${Math.min(100, share)}%"></span></div></td>
-      <td class="num">${shareLabel}%</td>
-    </tr>`;
-  }).join("");
-
-  root.innerHTML = `
-    <div class="grid cols-2">
-      <div class="card">
-        <div class="card-head"><h2>Strategy</h2></div>
-        <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
-          ${strategies.map((s) => `
-            <label class="row" style="cursor:pointer;padding:9px 10px;border:1px solid ${strategy === s.id ? "var(--accent)" : "var(--border)"};border-radius:var(--radius-sm);background:${strategy === s.id ? "var(--accent-soft)" : "transparent"}">
-              <input type="radio" name="strategy" value="${s.id}" ${strategy === s.id ? "checked" : ""} />
-              <div>
-                <div style="font-weight:600">${escapeHTML(s.name)}</div>
-                <div class="hint-line">${escapeHTML(s.desc)}</div>
-              </div>
-            </label>`).join("")}
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-head"><h2>Session affinity</h2></div>
-        <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
-          <label class="toggle">
-            <input type="checkbox" id="affinityToggle" ${affinity ? "checked" : ""} />
-            <span class="track"></span>
-            <span>Keep each session on one subscription</span>
-          </label>
-          <div class="field">
-            <label for="affinityTTL">Binding lifetime</label>
-            <input type="text" id="affinityTTL" value="${escapeHTML(affinityTTL)}" placeholder="1h" />
-            <span class="desc">Duration string such as 30m, 1h, 2h30m.</span>
-          </div>
-          <div class="field">
-            <label for="rebindOn">Rebind on failure</label>
-            <select id="rebindOn">
-              <option value="any" ${rebind === "any" ? "selected" : ""}>Any failure</option>
-              <option value="quota" ${rebind === "quota" ? "selected" : ""}>Quota only</option>
-              <option value="never" ${rebind === "never" ? "selected" : ""}>Never</option>
-            </select>
-          </div>
-          <button class="btn primary" id="saveAffinity">Save affinity</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><h2>Reset-first tuning</h2><span class="spacer"></span><span class="hint">${strategy === "reset-first" ? "active" : "inactive while another strategy is selected"}</span></div>
-      <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
-        <div class="grid cols-3">
-          <div class="field">
-            <label for="rfWindow">Priority window</label>
-            <select id="rfWindow">
-              <option value="7d" ${window === "7d" ? "selected" : ""}>Weekly (7d)</option>
-              <option value="5h" ${window === "5h" ? "selected" : ""}>Session (5h)</option>
-            </select>
-            <span class="desc">Which renewal drives priority.</span>
-          </div>
-          <div class="field">
-            <label for="rfMinWeight">Minimum weight</label>
-            <input type="number" id="rfMinWeight" min="1" max="1000000" value="${escapeHTML(String(minWeight))}" />
-            <span class="desc">Floor for an exhausted subscription.</span>
-          </div>
-          <div class="field" style="align-self:end">
-            <button class="btn primary" id="saveResetFirst">Save reset-first</button>
-          </div>
-        </div>
-        <div class="hint-line">Score = remaining headroom ÷ time until renewal. The highest score gets the largest share. Accounts without current quota readings get occasional picks so they can report their new window.</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><h2>Routing preview</h2><span class="spacer"></span><span class="hint">New and unbound requests</span></div>
-      <form class="card-body grid cols-3" id="previewForm">
-        <div class="field">
-          <label for="previewProviders">Providers</label>
-          <input type="text" id="previewProviders" value="${escapeHTML(state.preview.providers)}" required />
-          <span class="desc">Use commas for multiple providers.</span>
-        </div>
-        <div class="field">
-          <label for="previewModel">Requested model</label>
-          <input type="text" id="previewModel" value="${escapeHTML(state.preview.model)}" placeholder="Model ID or alias" required />
-        </div>
-        <div class="field" style="align-self:center;justify-self:start"><button class="btn sm" type="submit">Preview routing</button></div>
-      </form>
-      <div class="card-body tight table-scroll" aria-live="polite">
-        ${insightRows
-          ? `<table class="table"><thead><tr><th>Account</th><th></th><th>Used</th><th>Renews in</th><th>Weight</th><th colspan="2">Estimated share</th></tr></thead><tbody>${insightRows}</tbody></table>`
-          : `<div class="empty">${state.preview.data ? "No eligible credentials for this request." : "Enter a provider and model to see eligible credentials and estimated shares."}</div>`}
-      </div>
-    </div>
-  `;
-
-  document.querySelectorAll('input[name="strategy"]').forEach((el) => {
-    el.addEventListener("change", () => saveRouting({ strategy: el.value }));
-  });
-
-  document.getElementById("saveAffinity").addEventListener("click", () => {
-    saveRouting({
-      "session-affinity": document.getElementById("affinityToggle").checked,
-      "session-affinity-ttl": document.getElementById("affinityTTL").value.trim(),
-      "session-affinity-rebind-on": document.getElementById("rebindOn").value,
-    });
-  });
-
-  document.getElementById("saveResetFirst").addEventListener("click", () => {
-    const minWeight = document.getElementById("rfMinWeight");
-    if (!minWeight.reportValidity()) return;
-    saveRouting({
-      "reset-first": {
-        window: document.getElementById("rfWindow").value,
-        "min-weight": Number(minWeight.value) || 1,
-      },
-    });
-  });
-
-  document.getElementById("previewForm").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const key = state.key;
-    const providers = document.getElementById("previewProviders").value.trim();
-    const model = document.getElementById("previewModel").value.trim();
-    if (!providers || !model) return;
-    const preview = { providers, model, data: null };
-    state.preview = preview;
-    try {
-      const data = await fetchRoutingPreview(preview);
-      if (state.key !== key || state.preview !== preview) return;
-      preview.data = data;
-      renderShell();
-    } catch (err) {
-      if (state.key === key && state.preview === preview) {
-        renderShell();
-        toast(err.message, "err");
-      }
-    }
-  });
-}
-
-function fetchRoutingPreview(preview) {
-  const query = new URLSearchParams({ provider: preview.providers, model: preview.model });
-  return api("/v8/management/routing/reset-first/insights?" + query);
-}
-
-// A key edit must use the same ETag as the list the operator saw.
-async function saveKeys(keys, etag, message) {
-  if (!etag) {
-    toast("Refresh the client key list before editing.", "err");
-    return;
-  }
-  try {
-    await api("/v8/management/config/access/api-keys", { method: "PUT", headers: { "If-Match": etag }, body: keys });
-    toast(message, "ok");
-    await loadAll();
-  } catch (err) {
-    if (err.status === 412 || err.status === 409) {
-      toast("The configuration changed. Review the refreshed keys before retrying.", "err");
-      await loadAll();
-    } else {
-      toast(err.message, "err");
-    }
-  }
-}
-
-function renderKeys(root) {
-  const cfg = state.config || {};
-  const access = cfg.access || {};
-  const keys = access["api-keys"] || [];
-  const etag = state.configETag;
-  const rows = keys.map((key, index) => `
-    <tr>
-      <td class="mono">${escapeHTML(key)}</td>
-      <td class="num">${index + 1}</td>
-      <td><button class="btn sm danger" data-key-remove="${index}">Remove</button></td>
-    </tr>`).join("");
-
-  root.innerHTML = `
-    <div class="card">
-      <div class="card-head"><h2>Client API keys</h2><span class="spacer"></span><span class="hint">Clients use these against /v1</span></div>
-      <div class="card-body tight table-scroll">
-        ${rows ? `<table class="table"><thead><tr><th>Key</th><th>#</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">No client keys configured.</div>'}
-      </div>
-      <div class="card-body" style="border-top:1px solid var(--border)">
-        <div class="row wrap">
-          <input type="text" id="newKey" placeholder="Add a client key" style="flex:1;min-width:220px" />
-          <button class="btn primary" id="addKey">Add key</button>
-        </div>
-        <div class="hint-line" style="margin-top:8px">Changes apply immediately and persist to config.yaml.</div>
-      </div>
-    </div>
-  `;
-
-  document.getElementById("addKey").addEventListener("click", async () => {
-    const value = document.getElementById("newKey").value.trim();
-    if (!value) return;
-    if (keys.includes(value)) { toast("Key already present", "err"); return; }
-    await saveKeys(keys.concat([value]), etag, "Key added");
-  });
-
-  document.querySelectorAll("[data-key-remove]").forEach((el) => {
-    el.addEventListener("click", async () => {
-      const index = parseInt(el.dataset.keyRemove, 10);
-      const next = keys.filter((_, i) => i !== index);
-      await saveKeys(next, etag, "Key removed");
-    });
-  });
-}
-
-function renderActivity(root) {
-  const creds = state.credentials || [];
-  const recent = [];
-  for (const cred of creds) {
-    const buckets = cred.recent_requests || [];
-    for (const b of buckets) {
-      if (!b || (!b.success && !b.failed)) continue;
-      recent.push({ account: cred.label || cred.name, time: b.time, success: b.success || 0, failed: b.failed || 0 });
-    }
-  }
-  recent.sort((a, b) => String(b.time).localeCompare(String(a.time)));
-  const rows = recent.slice(0, 40).map((r) => `
-    <tr><td class="num">${escapeHTML(r.time)}</td><td>${escapeHTML(r.account)}</td><td class="num">${r.success}</td><td class="num">${r.failed}</td></tr>`).join("");
-
-  root.innerHTML = `
-    <div class="card">
-      <div class="card-head"><h2>Recent request buckets</h2><span class="spacer"></span><span class="hint">from in-memory usage</span></div>
-      <div class="card-body tight scroll-box table-scroll">
-        ${rows ? `<table class="table"><thead><tr><th>Window</th><th>Account</th><th>Success</th><th>Failed</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">No recent traffic recorded.</div>'}
-      </div>
-    </div>
-  `;
-}
-
-function renderSettings(root) {
-  const cfg = state.config || {};
-  const server = cfg.server || {};
-  const obs = (cfg.observability && cfg.observability.logs) || {};
-  root.innerHTML = `
-    <div class="card">
-      <div class="card-head"><h2>Server</h2></div>
-      <div class="card-body">
-        <div class="kv">
-          <span class="k">Bind host</span><span class="v mono">${escapeHTML(server.host || "(all interfaces)")}</span>
-          <span class="k">Port</span><span class="v mono">${escapeHTML(String(server.port || ""))}</span>
-          <span class="k">Config version</span><span class="v mono">${escapeHTML(String(cfg["config-version"] || ""))}</span>
-          <span class="k">Debug logging</span><span class="v mono">${obs.debug ? "on" : "off"}</span>
-          <span class="k">Request logging</span><span class="v mono">${obs["request-log"] ? "on" : "off"}</span>
-          <span class="k">Usage statistics</span><span class="v mono">${(cfg.observability && cfg.observability.usage && cfg.observability.usage["usage-statistics-enabled"]) ? "on" : "off"}</span>
-        </div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-head"><h2>Console</h2></div>
-      <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
-        <div class="field">
-          <label>Theme</label>
-          <div class="row">
-            <button class="btn sm" data-set-theme="linear">Linear</button>
-            <button class="btn sm" data-set-theme="midnight">Midnight</button>
-            <button class="btn sm" data-set-theme="paper">Paper</button>
-            <button class="btn sm" data-set-theme="forest">Forest</button>
-          </div>
-        </div>
-        <div class="hint-line">The console is served by this proxy at /console and talks to /v8/management on the same origin.</div>
-      </div>
-    </div>
-  `;
-  document.querySelectorAll("[data-set-theme]").forEach((el) => {
-    el.addEventListener("click", () => applyTheme(el.dataset.setTheme));
-  });
-}
-
-/* ---------- provider logins ---------- */
-
-const OAUTH_PROVIDERS = [
-  { id: "claude", name: "Claude", hint: "Anthropic subscription" },
-  { id: "codex", name: "Codex", hint: "OpenAI / ChatGPT" },
-  { id: "copilot", name: "Copilot", hint: "GitHub" },
-  { id: "antigravity", name: "Antigravity", hint: "Google" },
-  { id: "kimi", name: "Kimi .com", hint: "Moonshot" },
-  { id: "kimi-ai", name: "Kimi AI", hint: "Moonshot" },
-  { id: "xai", name: "xAI", hint: "Grok" },
-  { id: "devin", name: "Devin", hint: "Cognition" },
-  { id: "meta", name: "Meta", hint: "Meta AI" },
-];
-
-let loginTimer = null;
+/* ---------- provider login flow ---------- */
 
 function stopLoginPolling() {
-  if (loginTimer) {
-    clearInterval(loginTimer);
-    loginTimer = null;
-  }
-}
-
-function renderLogins(root) {
-  const session = state.login;
-  const buttons = OAUTH_PROVIDERS.map((p) => `
-    <button class="btn" data-login="${p.id}" ${session ? "disabled" : ""} style="justify-content:flex-start;text-align:left">
-      <span style="display:flex;flex-direction:column;gap:2px">
-        <span style="font-weight:600">${escapeHTML(p.name)}</span>
-        <span class="hint-line">${escapeHTML(p.hint)}</span>
-      </span>
-    </button>`).join("");
-
-  let card = "";
-  if (session) {
-    const link = session.url
-      ? `<a class="btn primary" href="${escapeHTML(session.url)}" target="_blank" rel="noreferrer">Open login page</a>`
-      : "";
-    const code = session.user_code
-      ? `<div class="kv"><span class="k">Device code</span><span class="v mono" style="font-size:18px;letter-spacing:3px">${escapeHTML(session.user_code)}</span></div>`
-      : "";
-    card = `
-      <div class="card">
-        <div class="card-head"><h2>Waiting for ${escapeHTML(session.provider)}</h2><span class="spacer"></span><span class="badge ${session.status === "error" ? "bad" : "warn"}">${escapeHTML(session.status)}</span></div>
-        <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
-          <div class="hint-line">Finish the sign-in in the tab it opens. The console polls until the credential is saved.</div>
-          ${code}
-          <div class="row wrap">${link}<button class="btn danger" id="cancelLogin">Cancel</button></div>
-          ${session.error ? `<div class="hint-line">${escapeHTML(session.error)}</div>` : ""}
-        </div>
-      </div>`;
-  }
-
-  root.innerHTML = `
-    <div class="card">
-      <div class="card-head"><h2>Add a subscription</h2><span class="spacer"></span><span class="hint">OAuth runs on this host</span></div>
-      <div class="card-body"><div class="grid cols-3">${buttons}</div></div>
-    </div>
-    ${card}
-    <div class="hint-line">Credentials land under Subscriptions once the flow finishes. Re-running a provider login refreshes an existing account.</div>
-  `;
-
-  root.querySelectorAll("[data-login]").forEach((el) => {
-    el.addEventListener("click", () => startLogin(el.dataset.login, el));
-  });
-  const cancel = document.getElementById("cancelLogin");
-  if (cancel) cancel.addEventListener("click", cancelLogin);
+  if (loginTimer) { clearInterval(loginTimer); loginTimer = null; }
 }
 
 async function startLogin(provider, button) {
   if (button) button.disabled = true;
   try {
-    const resp = await api("/v8/management/oauth/auth-url?is_webui=1", { method: "POST", body: { provider } });
+    const resp = await api("/v8/management/oauth/auth-url?is_webui=1", { method: "POST", body: { provider: provider } });
     state.login = {
-      provider,
+      provider: provider,
       state: resp.state || "",
       url: resp.url || "",
       user_code: resp.user_code || "",
-      flow: resp.flow || "",
-      status: "wait",
+      status: "waiting",
       error: "",
     };
+    state.view = "accounts";
     renderShell();
     beginLoginPolling();
-    if (state.login && state.login.url) window.open(state.login.url, "_blank", "noopener");
-  } catch (err) {
-    toast(err.message, "err");
-    if (button) button.disabled = false;
-  }
+    if (state.login.url) window.open(state.login.url, "_blank", "noopener");
+  } catch (err) { toast(err.message, "err"); if (button) button.disabled = false; }
 }
 
 function beginLoginPolling() {
@@ -1236,13 +820,12 @@ function beginLoginPolling() {
       if (status.status === "ok") {
         stopLoginPolling();
         state.login = null;
-        toast(session.provider + " connected", "ok");
-        renderShell();
+        toast(session.provider + " connected");
         await loadAll();
       } else if (status.status === "error" || status.error) {
         stopLoginPolling();
         session.status = "error";
-        session.error = status.error || "login failed";
+        session.error = status.error || "sign-in failed";
         renderShell();
       }
     } catch (err) {
@@ -1264,7 +847,432 @@ async function cancelLogin() {
   renderShell();
 }
 
-/* ---------- config.yaml editor ---------- */
+/* ---------- routing ---------- */
+
+function renderRouting(root) {
+  const routing = (state.config && state.config.routing) || {};
+  const strategy = (state.insights && state.insights.strategy) || routing.strategy || "round-robin";
+  const resetFirst = routing["reset-first"] || {};
+  const window = (state.insights && state.insights.window) || resetFirst.window || "7d";
+  const minWeight = (state.insights && state.insights.min_weight) || resetFirst["min-weight"] || 1;
+  const affinity = !!routing["session-affinity"];
+  const ttl = routing["session-affinity-ttl"] || "";
+  const rebind = routing["session-affinity-rebind-on"] || "any";
+
+  const strategies = [
+    { id: "reset-first", name: "Reset first", desc: "Spend the subscription that renews soonest, weighted by remaining headroom." },
+    { id: "round-robin", name: "Round robin", desc: "Even rotation across every eligible account." },
+    { id: "weighted-round-robin", name: "Weighted", desc: "Rotation proportional to each account's weight." },
+    { id: "fill-first", name: "Fill first", desc: "Exhaust one account before moving to the next." },
+  ];
+
+  const previewRows = ((state.preview.data && state.preview.data.credentials) || []).map((c) => {
+    const share = (c.share || 0) * 100;
+    return `<tr>
+      <td>${escapeHTML(c.label || c.name)}</td>
+      <td>${c.preferred ? '<span class="badge">preferred</span>' : ""}</td>
+      <td class="num">${c.has_utilization ? pct(c.utilization) : "—"}</td>
+      <td class="num">${c.has_reset ? escapeHTML(fmtDuration(c.reset_in_seconds)) : "—"}</td>
+      <td class="num">${escapeHTML(String(c.weight))}</td>
+      <td class="num">${share > 0 && share < 0.1 ? "<0.1" : share.toFixed(1)}%</td>
+    </tr>`;
+  }).join("");
+
+  root.innerHTML = `
+    <div class="grid two">
+      <div class="card">
+        <div class="card-head"><h2>Strategy</h2></div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:2px">
+          ${strategies.map((s) => `
+            <label class="row" style="cursor:pointer;padding:9px 10px;border-radius:var(--radius-sm);background:${strategy === s.id ? "var(--surface-2)" : "transparent"}">
+              <input type="radio" name="strategy" value="${s.id}" ${strategy === s.id ? "checked" : ""} style="width:auto" />
+              <span>
+                <span style="font-weight:500">${escapeHTML(s.name)}</span>
+                <span class="section-note" style="display:block">${escapeHTML(s.desc)}</span>
+              </span>
+            </label>`).join("")}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Session affinity</h2></div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+          <label class="switch"><input type="checkbox" id="affinityToggle" ${affinity ? "checked" : ""} />Keep a session on one account</label>
+          <div class="field">
+            <label for="affinityTTL">Binding lifetime</label>
+            <input type="text" id="affinityTTL" value="${escapeHTML(ttl)}" placeholder="empty = until it fails" />
+          </div>
+          <div class="field">
+            <label for="rebindOn">Rebind when</label>
+            <select id="rebindOn">
+              <option value="any" ${rebind === "any" ? "selected" : ""}>Any failure</option>
+              <option value="quota" ${rebind === "quota" ? "selected" : ""}>Quota only</option>
+              <option value="never" ${rebind === "never" ? "selected" : ""}>Never</option>
+            </select>
+          </div>
+          <div><button class="btn primary" id="saveAffinity">Save</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Reset-first tuning</h2><span class="spacer"></span><span class="note">${strategy === "reset-first" ? "in use" : "inactive with this strategy"}</span></div>
+      <div class="card-body">
+        <div class="grid three">
+          <div class="field">
+            <label for="rfWindow">Priority window</label>
+            <select id="rfWindow">
+              <option value="7d" ${window === "7d" ? "selected" : ""}>Weekly (7d)</option>
+              <option value="5h" ${window === "5h" ? "selected" : ""}>Session (5h)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rfMinWeight">Minimum weight</label>
+            <input type="number" id="rfMinWeight" min="1" max="1000000" value="${escapeHTML(String(minWeight))}" />
+          </div>
+          <div class="field" style="justify-content:flex-end"><button class="btn primary" id="saveResetFirst">Save</button></div>
+        </div>
+        <p class="section-note" style="margin-top:12px">Score = headroom ÷ time until renewal. Accounts without a quota reading are still sampled occasionally so they can report one.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Routing preview</h2><span class="spacer"></span><span class="note">new, unbound requests</span></div>
+      <form class="card-body grid three" id="previewForm">
+        <div class="field">
+          <label for="previewProviders">Providers</label>
+          <input type="text" id="previewProviders" value="${escapeHTML(state.preview.providers)}" required />
+        </div>
+        <div class="field">
+          <label for="previewModel">Model</label>
+          <input type="text" id="previewModel" value="${escapeHTML(state.preview.model)}" placeholder="claude-opus-5" required />
+        </div>
+        <div class="field" style="justify-content:flex-end"><button class="btn" type="submit">Preview</button></div>
+      </form>
+      <div class="card-body tight table-scroll" aria-live="polite">
+        ${previewRows
+          ? `<table class="table"><thead><tr><th>Account</th><th></th><th class="num">Used</th><th class="num">Renews</th><th class="num">Weight</th><th class="num">Share</th></tr></thead><tbody>${previewRows}</tbody></table>`
+          : `<div class="empty">${state.preview.data ? "No eligible account for that request." : "Pick a provider and model to see the split."}</div>`}
+      </div>
+    </div>`;
+
+  root.querySelectorAll('input[name="strategy"]').forEach((el) => {
+    el.addEventListener("change", () => saveRouting({ strategy: el.value }));
+  });
+  $("saveAffinity").addEventListener("click", () => saveRouting({
+    "session-affinity": $("affinityToggle").checked,
+    "session-affinity-ttl": $("affinityTTL").value.trim(),
+    "session-affinity-rebind-on": $("rebindOn").value,
+  }));
+  $("saveResetFirst").addEventListener("click", () => {
+    const minWeightInput = $("rfMinWeight");
+    if (!minWeightInput.reportValidity()) return;
+    saveRouting({ "reset-first": { window: $("rfWindow").value, "min-weight": Number(minWeightInput.value) || 1 } });
+  });
+  $("previewForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const preview = { providers: $("previewProviders").value.trim(), model: $("previewModel").value.trim(), data: null };
+    if (!preview.providers || !preview.model) return;
+    state.preview = preview;
+    try {
+      const data = await api("/v8/management/routing/reset-first/insights?" + new URLSearchParams({ provider: preview.providers, model: preview.model }));
+      if (state.preview !== preview) return;
+      preview.data = data;
+      renderShell();
+    } catch (err) { if (state.preview === preview) { renderShell(); toast(err.message, "err"); } }
+  });
+}
+
+async function saveRouting(partial) {
+  try {
+    await api("/v8/management/config/routing", { method: "PATCH", body: partial });
+    toast("Routing saved");
+    await loadAll();
+  } catch (err) { toast(err.message, "err"); }
+}
+
+/* ---------- usage ---------- */
+
+function renderUsage(root) {
+  const accounts = state.accounts || [];
+  const success = accounts.reduce((n, a) => n + (a.success || 0), 0);
+  const failed = accounts.reduce((n, a) => n + (a.failed || 0), 0);
+  const buckets = [];
+  for (const a of accounts) {
+    for (const b of a.recent_requests || []) {
+      if (!b || (!b.success && !b.failed)) continue;
+      buckets.push({ account: accountLabel(a), time: b.time, success: b.success || 0, failed: b.failed || 0 });
+    }
+  }
+  buckets.sort((x, y) => String(y.time).localeCompare(String(x.time)));
+  const bucketRows = buckets.slice(0, 30).map((b) => `<tr><td class="mono">${escapeHTML(b.time)}</td><td>${escapeHTML(b.account)}</td><td class="num">${b.success}</td><td class="num">${b.failed}</td></tr>`).join("");
+
+  root.innerHTML = `
+    <div class="grid three">
+      <div class="card stat"><div class="k">Requests</div><div class="v">${success + failed}</div><div class="s">since process start</div></div>
+      <div class="card stat"><div class="k">Success</div><div class="v">${success}</div><div class="s">${success + failed ? Math.round((success / (success + failed)) * 100) + "% success rate" : "no traffic yet"}</div></div>
+      <div class="card stat"><div class="k">Failed</div><div class="v">${failed}</div><div class="s">upstream or routing errors</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Recent buckets</h2><span class="spacer"></span><span class="note">10-minute windows</span></div>
+      <div class="card-body tight table-scroll">
+        ${bucketRows ? `<table class="table"><thead><tr><th>Window</th><th>Account</th><th class="num">OK</th><th class="num">Fail</th></tr></thead><tbody>${bucketRows}</tbody></table>` : '<div class="empty">No requests recorded since the last restart.</div>'}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Server log</h2><span class="spacer"></span><button class="btn sm" id="loadLogs">Load</button></div>
+      <div class="card-body">
+        ${state.logs.text === null
+          ? '<p class="section-note">Requires logging to file (Settings → Logging).</p>'
+          : `<pre class="snippet" style="max-height:320px;overflow:auto">${escapeHTML(state.logs.text || "(empty)")}</pre>`}
+        ${state.logs.error ? `<p class="section-note">${escapeHTML(state.logs.error)}</p>` : ""}
+      </div>
+    </div>`;
+
+  $("loadLogs").addEventListener("click", async () => {
+    state.logs.loading = true;
+    try {
+      const data = await api("/v8/management/observability/logs?limit=200");
+      const lines = Array.isArray(data && data.lines) ? data.lines.join("\n") : JSON.stringify(data, null, 2);
+      state.logs = { text: lines, error: "", loading: false };
+    } catch (err) {
+      state.logs = { text: "", error: err.message, loading: false };
+    }
+    renderShell();
+  });
+}
+
+/* ---------- settings ---------- */
+
+async function patchSection(path, body) {
+  try {
+    await api("/v8/management/config/" + path, { method: "PATCH", body: body });
+    toast("Saved");
+    await loadAll();
+  } catch (err) { toast(err.message, "err"); }
+}
+
+function renderSettings(root) {
+  const cfg = state.config || {};
+  const server = cfg.server || {};
+  const logs = (cfg.observability && cfg.observability.logs) || {};
+  const usage = (cfg.observability && cfg.observability.usage) || {};
+  const cooldown = (cfg.routing && cfg.routing.cooldown) || {};
+  const requests = cfg.requests || {};
+  const keys = (cfg.access && cfg.access["api-keys"]) || [];
+  const consolePort = (cfg.management && cfg.management["console-port"]) || 0;
+
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-head"><h2>Server</h2></div>
+      <div class="card-body">
+        <dl class="kv">
+          <dt>Bind</dt><dd class="mono">${escapeHTML((server.host || "0.0.0.0") + ":" + (server.port || ""))}</dd>
+          <dt>Console port</dt><dd class="mono">${escapeHTML(String(consolePort || "same as API"))}</dd>
+          <dt>Auth directory</dt><dd class="mono wrap-any" title="relative to the config directory">${escapeHTML((cfg.oauth && cfg.oauth["auth-dir"]) || "")}</dd>
+          <dt>Config version</dt><dd class="mono">${escapeHTML(String(cfg["config-version"] || ""))}</dd>
+        </dl>
+        <p class="section-note" style="margin-top:12px">Listener changes need a restart; everything else applies immediately.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Client keys</h2><span class="spacer"></span><span class="note">clients authenticate with these</span><button class="btn sm" id="toggleKeys">${state.revealKey ? "Hide" : "Show"}</button></div>
+      <div class="card-body tight table-scroll">
+        ${keys.length ? `<table class="table"><thead><tr><th>Key</th><th class="right"></th></tr></thead><tbody>${keys.map((k, i) => `<tr><td class="mono-key">${state.revealKey ? escapeHTML(k) : "••••••••"}</td><td class="right"><button class="btn sm" data-key-remove="${i}">Remove</button></td></tr>`).join("")}</tbody></table>` : '<div class="empty">No client keys yet.</div>'}
+      </div>
+      <div class="card-body" style="border-top:1px solid var(--line)">
+        <div class="row wrap">
+          <input type="text" id="newKey" placeholder="Add a client key" style="flex:1;min-width:200px" />
+          <button class="btn primary" id="addKey">Add</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Logging</h2></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
+        <label class="switch"><input type="checkbox" data-log="debug" ${logs.debug ? "checked" : ""} />Debug logging</label>
+        <label class="switch"><input type="checkbox" data-log="request-log" ${logs["request-log"] ? "checked" : ""} />Log full requests</label>
+        <label class="switch"><input type="checkbox" data-log="logging-to-file" ${logs["logging-to-file"] ? "checked" : ""} />Write logs to file</label>
+        <label class="switch"><input type="checkbox" id="usageStats" ${usage["usage-statistics-enabled"] ? "checked" : ""} />Usage statistics</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Upstream</h2></div>
+      <div class="card-body">
+        <div class="field">
+          <label for="proxyURL">Proxy URL</label>
+          <div class="row">
+            <input type="text" id="proxyURL" value="${escapeHTML(requests["proxy-url"] || "")}" placeholder="http://127.0.0.1:8080" />
+            <button class="btn" id="saveProxy">Save</button>
+          </div>
+          <span class="desc">Applied to upstream provider requests.</span>
+        </div>
+        <div class="row wrap" style="margin-top:14px">
+          <label class="switch"><input type="checkbox" id="disableCooling" ${cooldown["disable-cooling"] ? "checked" : ""} />Disable cooldown after failures</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Console</h2></div>
+      <div class="card-body">
+        <div class="field" style="max-width:220px">
+          <label for="themeSelect">Theme</label>
+          <select id="themeSelect">${THEMES.map((t) => `<option value="${t}" ${state.theme === t ? "selected" : ""}>${t[0].toUpperCase() + t.slice(1)}</option>`).join("")}</select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Advanced</h2><span class="spacer"></span><span class="note">use with care</span></div>
+      <details class="panel" data-panel="yaml" ${state.panels.yaml ? "open" : ""}>
+        <summary>Raw config.yaml</summary>
+        <div class="panel-body">
+          <textarea id="yamlText" spellcheck="false" style="min-height:320px">${escapeHTML(state.yaml.text == null ? "" : state.yaml.text)}</textarea>
+          <div class="row wrap" style="margin-top:10px">
+            <button class="btn primary" id="saveYaml">Save and reload</button>
+            <button class="btn" id="reloadYaml">Reload</button>
+            <span class="section-note">${escapeHTML(state.yaml.etag || "")}</span>
+          </div>
+        </div>
+      </details>
+      <details class="panel" data-panel="api" ${state.panels.api ? "open" : ""}>
+        <summary>Management API</summary>
+        <div class="panel-body">
+          <div class="row wrap" style="margin-bottom:10px">
+            <select id="apiMethod" style="width:110px">${["GET", "POST", "PUT", "PATCH", "DELETE"].map((m) => `<option ${state.api.method === m ? "selected" : ""}>${m}</option>`).join("")}</select>
+            <input type="text" id="apiPath" list="apiRoutes" value="${escapeHTML(state.api.path)}" style="flex:1;min-width:240px" />
+            <datalist id="apiRoutes">${API_ROUTES.map((r) => `<option value="${escapeHTML(r.path)}">${escapeHTML(r.method + " — " + r.desc)}</option>`).join("")}</datalist>
+            <button class="btn primary" id="apiSend" ${state.api.busy ? "disabled" : ""}>Send</button>
+          </div>
+          <textarea id="apiBody" spellcheck="false" placeholder="JSON body (optional)" style="min-height:80px">${escapeHTML(state.api.body)}</textarea>
+          ${state.api.result ? `<pre class="snippet" style="margin-top:10px;max-height:260px;overflow:auto">${escapeHTML(state.api.result.status + "\n" + state.api.result.text)}</pre>` : ""}
+        </div>
+      </details>
+    </div>`;
+
+  $("toggleKeys").addEventListener("click", () => { state.revealKey = !state.revealKey; renderShell(); });
+  root.querySelectorAll("details.panel").forEach((d) => {
+    d.addEventListener("toggle", () => { state.panels[d.dataset.panel] = d.open; });
+  });
+  const yamlArea = $("yamlText");
+  if (yamlArea) yamlArea.addEventListener("input", () => { state.yaml.text = yamlArea.value; });
+  const apiBodyArea = $("apiBody");
+  if (apiBodyArea) apiBodyArea.addEventListener("input", () => { state.api.body = apiBodyArea.value; });
+  const apiPathInput = $("apiPath");
+  if (apiPathInput) apiPathInput.addEventListener("input", () => { state.api.path = apiPathInput.value; });
+  const apiMethodSelect = $("apiMethod");
+  if (apiMethodSelect) apiMethodSelect.addEventListener("change", () => { state.api.method = apiMethodSelect.value; });
+  $("addKey").addEventListener("click", async () => {
+    const value = $("newKey").value.trim();
+    if (!value) return;
+    if (keys.includes(value)) { toast("Key already present", "err"); return; }
+    try {
+      await api("/v8/management/config/access/api-keys", { method: "PUT", headers: { "If-Match": state.configETag }, body: keys.concat([value]) });
+      toast("Key added");
+      await loadAll();
+    } catch (err) { toast(err.message, "err"); }
+  });
+  root.querySelectorAll("[data-key-remove]").forEach((el) => {
+    el.addEventListener("click", async () => {
+      const next = keys.filter((_, i) => i !== Number(el.dataset.keyRemove));
+      try {
+        await api("/v8/management/config/access/api-keys", { method: "PUT", headers: { "If-Match": state.configETag }, body: next });
+        toast("Key removed");
+        await loadAll();
+      } catch (err) { toast(err.message, "err"); }
+    });
+  });
+  root.querySelectorAll("[data-log]").forEach((el) => {
+    el.addEventListener("change", () => patchSection("observability/logs", { [el.dataset.log]: el.checked }));
+  });
+  $("usageStats").addEventListener("change", () => patchSection("observability/usage", { "usage-statistics-enabled": $("usageStats").checked }));
+  $("disableCooling").addEventListener("change", () => patchSection("routing/cooldown", { "disable-cooling": $("disableCooling").checked }));
+  $("saveProxy").addEventListener("click", () => patchSection("requests", { "proxy-url": $("proxyURL").value.trim() }));
+  $("themeSelect").addEventListener("change", () => { applyTheme($("themeSelect").value); renderShell(); });
+
+  $("reloadYaml").addEventListener("click", async () => {
+    state.yaml.text = null;
+    await ensureYAML();
+    renderShell();
+  });
+  $("saveYaml").addEventListener("click", async () => {
+    try {
+      await api("/v8/management/config.yaml", {
+        method: "PUT",
+        headers: { "Content-Type": "text/yaml", "If-Match": state.yaml.etag },
+        body: $("yamlText").value,
+      });
+      toast("Configuration saved");
+      state.yaml.text = null;
+      await ensureYAML();
+      await loadAll();
+    } catch (err) {
+      toast(err.status === 412 ? "Config changed on disk — reloaded" : err.message, "err");
+      state.yaml.text = null;
+      await ensureYAML();
+      renderShell();
+    }
+  });
+
+  $("apiSend").addEventListener("click", sendAPI);
+
+  if (state.yaml.text === null && !state.yaml.loading) {
+    ensureYAML().then(() => { if (state.view === "settings") renderShell(); });
+  }
+}
+
+const API_ROUTES = [
+  { method: "GET", path: "/v8/management/config", desc: "effective config" },
+  { method: "GET", path: "/v8/management/config.yaml", desc: "config text" },
+  { method: "GET", path: "/v8/management/credentials", desc: "accounts" },
+  { method: "POST", path: "/v8/management/credentials/refresh", desc: "refresh tokens" },
+  { method: "POST", path: "/v8/management/credentials/verify", desc: "verify account" },
+  { method: "GET", path: "/v8/management/credentials/models", desc: "models per account" },
+  { method: "GET", path: "/v8/management/oauth/auth-url?provider=", desc: "start sign-in" },
+  { method: "GET", path: "/v8/management/oauth/status?state=", desc: "sign-in status" },
+  { method: "GET", path: "/v8/management/routing/reset-first/insights", desc: "routing insights" },
+  { method: "POST", path: "/v8/management/routing/cooldown/reset", desc: "clear cooldown" },
+  { method: "GET", path: "/v8/management/observability/logs", desc: "server log" },
+  { method: "GET", path: "/v8/management/observability/requests/in-flight", desc: "in-flight" },
+  { method: "GET", path: "/v8/management/observability/usage/api-keys", desc: "key usage" },
+  { method: "POST", path: "/v8/management/models/refresh", desc: "refresh models" },
+  { method: "GET", path: "/v8/management/plugins", desc: "plugins" },
+  { method: "GET", path: "/v8/management/plugins/store", desc: "plugin store" },
+  { method: "GET", path: "/v8/management/server/server-id", desc: "server identity" },
+];
+
+async function sendAPI() {
+  const method = $("apiMethod").value;
+  const path = $("apiPath").value.trim();
+  const body = $("apiBody").value;
+  if (!path) return;
+  state.api = { method: method, path: path, body: body, result: null, busy: true };
+  renderShell();
+  const headers = { "Authorization": "Bearer " + state.key };
+  const opts = { method: method, headers: headers };
+  if (body.trim()) { headers["Content-Type"] = "application/json"; opts.body = body; }
+  try {
+    const res = await fetch(path, opts);
+    const text = await res.text();
+    let pretty = text;
+    try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch (_) { /* keep */ }
+    state.api.result = { status: res.status, text: pretty || "(empty)" };
+    state.api.busy = false;
+    renderShell();
+  } catch (err) {
+    state.api.result = { status: 0, text: String(err && err.message || err) };
+    state.api.busy = false;
+    renderShell();
+  }
+}
+
+/* ---------- config yaml ---------- */
 
 async function ensureYAML() {
   if (state.yaml.text !== null || state.yaml.loading) return;
@@ -1281,173 +1289,7 @@ async function ensureYAML() {
   }
 }
 
-function renderConfigFile(root) {
-  if (state.yaml.text === null) {
-    root.innerHTML = `<div class="card"><div class="empty">${state.yaml.loading ? "Loading config.yaml…" : "Press reload to fetch config.yaml."}</div></div>`;
-    ensureYAML().then(() => { if (state.view === "config") renderShell(); });
-    return;
-  }
-  root.innerHTML = `
-    <div class="card">
-      <div class="card-head"><h2>config.yaml</h2><span class="spacer"></span><span class="hint">${escapeHTML(state.yaml.etag || "no etag")}</span></div>
-      <div class="card-body">
-        <textarea id="yamlText" spellcheck="false" style="width:100%;min-height:55vh;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.5">${escapeHTML(state.yaml.text || "")}</textarea>
-        <div class="row wrap" style="margin-top:10px">
-          <button class="btn primary" id="saveYaml">Save and reload</button>
-          <button class="btn" id="reloadYaml">Reload from disk</button>
-          <span class="hint-line">Saving validates the YAML and applies it without a restart.</span>
-        </div>
-      </div>
-    </div>`;
-
-  document.getElementById("reloadYaml").addEventListener("click", async () => {
-    state.yaml.text = null;
-    state.yaml.etag = "";
-    await ensureYAML();
-    renderShell();
-  });
-
-  document.getElementById("saveYaml").addEventListener("click", async (event) => {
-    const btn = event.currentTarget;
-    btn.disabled = true;
-    try {
-      const text = document.getElementById("yamlText").value;
-      await api("/v8/management/config.yaml", {
-        method: "PUT",
-        headers: { "Content-Type": "text/yaml", "If-Match": state.yaml.etag },
-        body: text,
-      });
-      toast("Configuration saved", "ok");
-      state.yaml.text = null;
-      state.yaml.etag = "";
-      await ensureYAML();
-      await loadAll();
-      renderShell();
-    } catch (err) {
-      if (err.status === 412 || err.status === 409) {
-        toast("Config changed on disk since it was loaded. Reload before saving.", "err");
-        state.yaml.text = null;
-        state.yaml.etag = "";
-        await ensureYAML();
-        renderShell();
-      } else {
-        toast(err.message, "err");
-      }
-    } finally {
-      btn.disabled = false;
-    }
-  });
-}
-
-/* ---------- raw API explorer ---------- */
-
-const API_ROUTES = [
-  { method: "GET", path: "/v8/management/config", desc: "Effective config as JSON" },
-  { method: "GET", path: "/v8/management/config.yaml", desc: "config.yaml text" },
-  { method: "PUT", path: "/v8/management/config.yaml", desc: "Replace config.yaml" },
-  { method: "GET", path: "/v8/management/credentials", desc: "List auth files" },
-  { method: "POST", path: "/v8/management/credentials/refresh", desc: "Refresh tokens" },
-  { method: "POST", path: "/v8/management/credentials/verify", desc: "Verify a credential" },
-  { method: "PATCH", path: "/v8/management/credentials/status", desc: "Enable/disable credential" },
-  { method: "GET", path: "/v8/management/credentials/models", desc: "Models per credential" },
-  { method: "DELETE", path: "/v8/management/credentials?name=", desc: "Delete auth file" },
-  { method: "GET", path: "/v8/management/oauth/auth-url?provider=", desc: "Start provider login" },
-  { method: "GET", path: "/v8/management/oauth/status?state=", desc: "Login status" },
-  { method: "DELETE", path: "/v8/management/oauth/session?state=", desc: "Cancel login" },
-  { method: "GET", path: "/v8/management/routing/reset-first/insights", desc: "Routing insights" },
-  { method: "POST", path: "/v8/management/routing/cooldown/reset", desc: "Clear cooldown" },
-  { method: "GET", path: "/v8/management/observability/logs", desc: "Server logs" },
-  { method: "DELETE", path: "/v8/management/observability/logs", desc: "Truncate logs" },
-  { method: "GET", path: "/v8/management/observability/requests/in-flight", desc: "In-flight requests" },
-  { method: "GET", path: "/v8/management/observability/usage/api-keys", desc: "Usage per client key" },
-  { method: "POST", path: "/v8/management/models/refresh", desc: "Refresh model catalog" },
-  { method: "POST", path: "/v8/management/requests/api-call", desc: "Proxy an upstream call" },
-  { method: "GET", path: "/v8/management/plugins", desc: "Installed plugins" },
-  { method: "GET", path: "/v8/management/plugins/store", desc: "Plugin store" },
-  { method: "GET", path: "/v8/management/server/server-id", desc: "Server identity" },
-  { method: "GET", path: "/v0/management/latest-version", desc: "Latest release" },
-];
-
-function renderAPI(root) {
-  const a = state.api;
-  const routes = API_ROUTES.map((r) =>
-    `<option value="${escapeHTML(r.path)}">${escapeHTML(r.method + " " + r.path + " — " + r.desc)}</option>`).join("");
-  const result = a.result
-    ? `<div class="card">
-         <div class="card-head"><h2>Response</h2><span class="spacer"></span><span class="badge ${a.result.ok ? "ok" : "bad"}">${escapeHTML(String(a.result.status))}</span></div>
-         <div class="card-body tight scroll-box"><pre class="mono" style="margin:0;white-space:pre-wrap;word-break:break-word;font-size:12px">${escapeHTML(a.result.text)}</pre></div>
-       </div>`
-    : "";
-
-  root.innerHTML = `
-    <div class="card">
-      <div class="card-head"><h2>Management API</h2><span class="spacer"></span><span class="hint">Every console action is just one of these</span></div>
-      <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
-        <div class="grid cols-3">
-          <div class="field">
-            <label for="apiMethod">Method</label>
-            <select id="apiMethod">
-              ${["GET", "POST", "PUT", "PATCH", "DELETE"].map((m) => `<option ${a.method === m ? "selected" : ""}>${m}</option>`).join("")}
-            </select>
-          </div>
-          <div class="field" style="grid-column:span 2">
-            <label for="apiPath">Path</label>
-            <input id="apiPath" list="apiRoutes" value="${escapeHTML(a.path)}" placeholder="/v8/management/..." />
-            <datalist id="apiRoutes">${routes}</datalist>
-          </div>
-        </div>
-        <div class="field">
-          <label for="apiBody">Body (JSON, send empty for none)</label>
-          <textarea id="apiBody" spellcheck="false" style="min-height:120px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px">${escapeHTML(a.body)}</textarea>
-        </div>
-        <div class="row wrap">
-          <button class="btn primary" id="apiSend" ${a.busy ? "disabled" : ""}>Send</button>
-          <button class="btn" id="apiClear">Clear response</button>
-        </div>
-      </div>
-    </div>
-    ${result}`;
-
-  const send = document.getElementById("apiSend");
-  if (send) send.addEventListener("click", () => sendAPI());
-  document.getElementById("apiClear").addEventListener("click", () => {
-    state.api.result = null;
-    renderShell();
-  });
-}
-
-async function sendAPI() {
-  const method = document.getElementById("apiMethod").value;
-  const path = document.getElementById("apiPath").value.trim();
-  const body = document.getElementById("apiBody").value;
-  if (!path) return;
-  state.api.method = method;
-  state.api.path = path;
-  state.api.body = body;
-  state.api.busy = true;
-  state.api.result = null;
-  renderShell();
-  const headers = { "Authorization": "Bearer " + state.key };
-  const opts = { method, headers };
-  if (body.trim()) {
-    headers["Content-Type"] = "application/json";
-    opts.body = body;
-  }
-  try {
-    const res = await fetch(path, opts);
-    const text = await res.text();
-    let pretty = text;
-    try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch (_) { /* keep text */ }
-    state.api.result = { status: res.status, ok: res.ok, text: pretty || "(empty)" };
-  } catch (err) {
-    state.api.result = { status: 0, ok: false, text: String(err && err.message || err) };
-  } finally {
-    state.api.busy = false;
-    if (state.view === "api") renderShell();
-  }
-}
-
-/* ---------- data loading ---------- */
+/* ---------- data ---------- */
 
 async function loadAll() {
   const key = state.key;
@@ -1459,13 +1301,13 @@ async function loadAll() {
       api("/v8/management/config", undefined, true),
       api("/v8/management/credentials"),
       api("/v8/management/routing/reset-first/insights").catch(() => null),
-      preview.model && fetchRoutingPreview(preview).catch(() => preview.data),
+      preview.model ? api("/v8/management/routing/reset-first/insights?" + new URLSearchParams({ provider: preview.providers, model: preview.model })).catch(() => preview.data) : Promise.resolve(null),
     ]);
     if (sequence !== loadSequence || state.key !== key) return;
     state.config = config.data;
     state.configETag = config.etag;
-    state.credentials = credentials?.files || [];
-    state.observedAt = credentials?.observed_at;
+    state.accounts = (credentials && credentials.files) || [];
+    state.observedAt = credentials && credentials.observed_at;
     state.insights = insights;
     if (state.preview === preview && previewData) preview.data = previewData;
     setConnected(true, "Connected");
@@ -1482,81 +1324,90 @@ async function loadAll() {
   }
 }
 
-/* ---------- login ---------- */
+function setConnected(online, label) {
+  const dot = $("connDot");
+  dot.className = "dot " + (online ? "online" : "offline");
+  $("connText").textContent = label;
+}
+
+/* ---------- theme ---------- */
+
+function applyTheme(theme) {
+  const next = THEMES.includes(theme) ? theme : "linear";
+  document.documentElement.setAttribute("data-theme", next);
+  state.theme = next;
+  localStorage.setItem("cpa.console.theme", next);
+}
+
+/* ---------- session ---------- */
 
 function showLogin(hint) {
-  document.getElementById("loginOverlay").classList.remove("hidden");
-  document.getElementById("loginHint").textContent = hint || "";
-  document.getElementById("keyInput").focus();
+  $("loginOverlay").classList.remove("hidden");
+  $("loginHint").textContent = hint || "";
+  $("keyInput").focus();
 }
 
-function hideLogin() {
-  document.getElementById("loginOverlay").classList.add("hidden");
-}
+function hideLogin() { $("loginOverlay").classList.add("hidden"); }
 
-document.getElementById("loginForm").addEventListener("submit", async (event) => {
+$("loginForm").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const value = document.getElementById("keyInput").value.trim();
+  const value = $("keyInput").value.trim();
   if (!value) return;
-  document.getElementById("loginHint").textContent = "Connecting";
+  $("loginHint").textContent = "Connecting…";
   state.key = value;
   try {
     await api("/v8/management/config");
-    sessionStorage.setItem("cpa.console.key", value);
-    document.getElementById("keyInput").value = "";
+    sessionStorage.setItem(STORAGE_KEY, value);
+    $("keyInput").value = "";
     hideLogin();
     setConnected(true, "Connected");
     await loadAll();
   } catch (err) {
     state.key = "";
-    sessionStorage.removeItem("cpa.console.key");
+    sessionStorage.removeItem(STORAGE_KEY);
     setConnected(false, "Not connected");
-    showLogin(err.message || "Connection failed.");
+    showLogin(err.message || "Connection failed");
   }
 });
 
-document.getElementById("logoutBtn").addEventListener("click", () => {
+$("logoutBtn").addEventListener("click", () => {
   state.key = "";
-  sessionStorage.removeItem("cpa.console.key");
+  sessionStorage.removeItem(STORAGE_KEY);
   state.config = null;
   state.configETag = "";
+  state.accounts = [];
   state.insights = null;
   state.preview = { providers: "claude", model: "", data: null };
-  state.credentials = [];
-  document.getElementById("viewRoot").innerHTML = "";
+  state.yaml = { text: null, etag: "", loading: false };
+  if ($("viewRoot")) $("viewRoot").innerHTML = "";
   setConnected(false, "Not connected");
   showLogin("");
 });
 
 /* ---------- wiring ---------- */
 
-document.querySelectorAll(".nav-item").forEach((el) => {
+document.querySelectorAll(".nav button").forEach((el) => {
   el.addEventListener("click", () => {
     state.view = el.dataset.view;
+    if (state.view === "usage") state.logs = { text: null, error: "", loading: false };
     renderShell();
   });
 });
 
-document.getElementById("refreshBtn").addEventListener("click", () => loadAll());
-
-const autoRefreshBound = () => {
-  state.autoRefresh = document.getElementById("autoRefresh").checked;
-  if (state.autoRefresh) {
-    loadAll();
-  }
-};
-document.getElementById("autoRefresh").addEventListener("change", autoRefreshBound);
+$("refreshBtn").addEventListener("click", () => loadAll());
+$("autoRefresh").addEventListener("change", () => {
+  state.autoRefresh = $("autoRefresh").checked;
+  if (state.autoRefresh) loadAll();
+});
 
 setInterval(() => {
-  const loggedIn = document.getElementById("loginOverlay").classList.contains("hidden");
-  if (state.autoRefresh && state.key && loggedIn) {
-    loadAll();
-  }
+  const loggedIn = $("loginOverlay").classList.contains("hidden");
+  if (state.autoRefresh && state.key && loggedIn) loadAll();
 }, 15000);
 
 (function boot() {
   applyTheme(localStorage.getItem("cpa.console.theme") || "linear");
-  const saved = sessionStorage.getItem("cpa.console.key");
+  const saved = sessionStorage.getItem(STORAGE_KEY);
   if (saved) {
     state.key = saved;
     hideLogin();
