@@ -112,6 +112,11 @@ server:
 
 # Management API settings
 management:
+  # Serve the embedded web console on its own listener, separate from server.port.
+  # 0 keeps the console on the API port at /console. The extra listener binds to
+  # 127.0.0.1 unless allow-remote is true.
+  console-port: 0
+
   # Whether to allow remote (non-localhost) management access.
   # When false, only localhost can access management endpoints (a key is still required).
   allow-remote: false

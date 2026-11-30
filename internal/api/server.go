@@ -23,6 +23,7 @@ import (
 	codexlive "github.com/router-for-me/CLIProxyAPI/v8/internal/client/codex/live"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/client/musecode"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
+	"github.com/router-for-me/CLIProxyAPI/v8/internal/console"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/githubauth"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/logging"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/managementasset"
@@ -46,6 +47,10 @@ type Server struct {
 
 	// server is the underlying HTTP server.
 	server *http.Server
+
+	// consoleServer is the optional dedicated web console listener
+	// (management.console-port). Nil when the console shares the API port.
+	consoleServer *http.Server
 
 	// muxBaseListener is the shared TCP listener used to serve both HTTP and Redis protocol traffic.
 	listenerMu      sync.Mutex
@@ -300,7 +305,44 @@ func NewServer(cfg *config.Config, authManager *auth.Manager, accessManager *sdk
 		ReadHeaderTimeout: muxSniffDeadline,
 	}
 
+	// Optional dedicated console listener. The console page talks to
+	// /v8/management on its own origin, so non-console paths are delegated to
+	// the main engine: auth, availability checks and rate limits stay identical.
+	if cfg.RemoteManagement.ConsolePort > 0 && cfg.RemoteManagement.ConsolePort != cfg.Port {
+		consoleHost := "127.0.0.1"
+		if cfg.RemoteManagement.AllowRemote {
+			if host := strings.TrimSpace(cfg.Host); host != "" {
+				consoleHost = host
+			}
+		}
+		s.consoleServer = &http.Server{
+			Addr:              fmt.Sprintf("%s:%d", consoleHost, cfg.RemoteManagement.ConsolePort),
+			Handler:           s.consoleHandler(engine),
+			ReadHeaderTimeout: muxSniffDeadline,
+		}
+	}
+
 	return s
+}
+
+// consoleHandler serves the embedded console page on the dedicated console
+// listener and forwards every other request to the main engine.
+func (s *Server) consoleHandler(engine *gin.Engine) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/", "/console", "/console/":
+			cfg := s.getConfig()
+			if cfg == nil || cfg.Home.Enabled || cfg.RemoteManagement.DisableControlPanel {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-store")
+			_, _ = w.Write(console.Page())
+		default:
+			engine.ServeHTTP(w, r)
+		}
+	})
 }
 
 func (s *Server) getConfig() *config.Config {
@@ -385,6 +427,16 @@ func (s *Server) Start() error {
 		acceptErrCh <- s.acceptMuxConnections(listener, httpListener)
 	}()
 
+	if s.consoleServer != nil {
+		consoleSrv := s.consoleServer
+		go func() {
+			if errConsole := consoleSrv.ListenAndServe(); errConsole != nil && !errors.Is(errConsole, http.ErrServerClosed) {
+				log.Errorf("web console server exited: %v", errConsole)
+			}
+		}()
+		log.Infof("web console listening on http://%s", consoleSrv.Addr)
+	}
+
 	select {
 	case errServe := <-httpErrCh:
 		s.listenerMu.Lock()
@@ -458,6 +510,13 @@ func (s *Server) Stop(ctx context.Context) error {
 		case s.keepAliveStop <- struct{}{}:
 		default:
 		}
+	}
+
+	if s.consoleServer != nil {
+		if errCloseConsole := s.consoleServer.Close(); errCloseConsole != nil && !errors.Is(errCloseConsole, http.ErrServerClosed) && !errors.Is(errCloseConsole, net.ErrClosed) {
+			log.Debugf("failed to close web console server: %v", errCloseConsole)
+		}
+		s.consoleServer = nil
 	}
 
 	s.listenerMu.Lock()

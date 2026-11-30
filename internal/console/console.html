@@ -382,7 +382,10 @@
       <button class="nav-item" data-view="subscriptions"><span class="dot"></span>Subscriptions</button>
       <button class="nav-item" data-view="routing"><span class="dot"></span>Routing</button>
       <button class="nav-item" data-view="keys"><span class="dot"></span>Client keys</button>
+      <button class="nav-item" data-view="logins"><span class="dot"></span>Logins</button>
       <button class="nav-item" data-view="activity"><span class="dot"></span>Activity</button>
+      <button class="nav-item" data-view="config"><span class="dot"></span>Config</button>
+      <button class="nav-item" data-view="api"><span class="dot"></span>API</button>
       <button class="nav-item" data-view="settings"><span class="dot"></span>Settings</button>
     </nav>
     <div class="sidebar-footer">
@@ -447,6 +450,9 @@ const state = {
   preview: { providers: "claude", model: "", data: null },
   autoRefresh: false,
   observedAt: null,
+  yaml: { text: null, etag: "", loading: false },
+  api: { method: "GET", path: "/v8/management/config", body: "", result: null, busy: false },
+  login: null,
 };
 
 let toastSeq = 0;
@@ -580,7 +586,10 @@ const VIEW_TITLES = {
   subscriptions: "Subscriptions",
   routing: "Routing",
   keys: "Client keys",
+  logins: "Logins",
   activity: "Activity",
+  config: "Config",
+  api: "API",
   settings: "Settings",
 };
 
@@ -588,6 +597,7 @@ function renderShell() {
   const root = document.getElementById("viewRoot");
   document.getElementById("viewTitle").textContent = VIEW_TITLES[state.view] || "Overview";
   document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === state.view));
+  if (state.view !== "logins") stopLoginPolling();
   if (!state.key) {
     root.innerHTML = "";
     return;
@@ -597,7 +607,10 @@ function renderShell() {
     case "subscriptions": return renderSubscriptions(root);
     case "routing": return renderRouting(root);
     case "keys": return renderKeys(root);
+    case "logins": return renderLogins(root);
     case "activity": return renderActivity(root);
+    case "config": return renderConfigFile(root);
+    case "api": return renderAPI(root);
     case "settings": return renderSettings(root);
   }
 }
@@ -689,6 +702,7 @@ function renderSubscriptions(root) {
             <span class="track"></span>
           </label>
           <button class="btn sm" data-cred-reset="${escapeHTML(cred.auth_index || "")}">Reset cooldown</button>
+          <button class="btn sm danger" data-cred-remove="${escapeHTML(cred.name)}">Remove</button>
         </div>
         ${meters ? `<div class="grid cols-2">${meters}</div>` : '<div class="hint-line">No quota data observed yet. It appears after the next upstream response.</div>'}
         ${cred.status_message ? `<div class="hint-line">${escapeHTML(cred.status_message)}</div>` : ""}
@@ -701,6 +715,8 @@ function renderSubscriptions(root) {
         <h2>Subscriptions</h2>
         <span class="spacer"></span>
         <span class="hint">Usage is per account, shared across sessions</span>
+        <input type="file" id="credUpload" accept=".json,application/json" multiple style="display:none" />
+        <button class="btn sm" id="uploadCred">Add credential file</button>
         <button class="btn sm" id="refreshCreds">Refresh tokens</button>
       </div>
       <div class="card-body tight">
@@ -741,6 +757,55 @@ function renderSubscriptions(root) {
       }
     });
   });
+
+  document.querySelectorAll("[data-cred-remove]").forEach((el) => {
+    el.addEventListener("click", async () => {
+      const name = el.dataset.credRemove;
+      if (!name || !window.confirm("Remove credential " + name + "?")) return;
+      el.disabled = true;
+      try {
+        await api("/v8/management/credentials?name=" + encodeURIComponent(name), { method: "DELETE" });
+        toast(name + " removed", "ok");
+        await loadAll();
+      } catch (err) {
+        toast(err.message, "err");
+        el.disabled = false;
+      }
+    });
+  });
+
+  const uploadBtn = document.getElementById("uploadCred");
+  const uploadInput = document.getElementById("credUpload");
+  if (uploadBtn && uploadInput) {
+    uploadBtn.addEventListener("click", () => uploadInput.click());
+    uploadInput.addEventListener("change", async () => {
+      const files = Array.from(uploadInput.files || []);
+      if (!files.length) return;
+      uploadBtn.disabled = true;
+      try {
+        for (const file of files) {
+          const form = new FormData();
+          form.append("file", file, file.name);
+          const res = await fetch("/v8/management/credentials", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + state.key },
+            body: form,
+          });
+          if (!res.ok) {
+            const text = await res.text();
+            throw new Error(file.name + ": " + (text || res.status));
+          }
+        }
+        toast(files.length + " credential file(s) uploaded", "ok");
+        uploadInput.value = "";
+        await loadAll();
+      } catch (err) {
+        toast(err.message, "err");
+      } finally {
+        uploadBtn.disabled = false;
+      }
+    });
+  }
 
   const refresh = document.getElementById("refreshCreds");
   if (refresh) {
@@ -1073,6 +1138,319 @@ function renderSettings(root) {
   document.querySelectorAll("[data-set-theme]").forEach((el) => {
     el.addEventListener("click", () => applyTheme(el.dataset.setTheme));
   });
+}
+
+/* ---------- provider logins ---------- */
+
+const OAUTH_PROVIDERS = [
+  { id: "claude", name: "Claude", hint: "Anthropic subscription" },
+  { id: "codex", name: "Codex", hint: "OpenAI / ChatGPT" },
+  { id: "copilot", name: "Copilot", hint: "GitHub" },
+  { id: "antigravity", name: "Antigravity", hint: "Google" },
+  { id: "kimi", name: "Kimi .com", hint: "Moonshot" },
+  { id: "kimi-ai", name: "Kimi AI", hint: "Moonshot" },
+  { id: "xai", name: "xAI", hint: "Grok" },
+  { id: "devin", name: "Devin", hint: "Cognition" },
+  { id: "meta", name: "Meta", hint: "Meta AI" },
+];
+
+let loginTimer = null;
+
+function stopLoginPolling() {
+  if (loginTimer) {
+    clearInterval(loginTimer);
+    loginTimer = null;
+  }
+}
+
+function renderLogins(root) {
+  const session = state.login;
+  const buttons = OAUTH_PROVIDERS.map((p) => `
+    <button class="btn" data-login="${p.id}" ${session ? "disabled" : ""} style="justify-content:flex-start;text-align:left">
+      <span style="display:flex;flex-direction:column;gap:2px">
+        <span style="font-weight:600">${escapeHTML(p.name)}</span>
+        <span class="hint-line">${escapeHTML(p.hint)}</span>
+      </span>
+    </button>`).join("");
+
+  let card = "";
+  if (session) {
+    const link = session.url
+      ? `<a class="btn primary" href="${escapeHTML(session.url)}" target="_blank" rel="noreferrer">Open login page</a>`
+      : "";
+    const code = session.user_code
+      ? `<div class="kv"><span class="k">Device code</span><span class="v mono" style="font-size:18px;letter-spacing:3px">${escapeHTML(session.user_code)}</span></div>`
+      : "";
+    card = `
+      <div class="card">
+        <div class="card-head"><h2>Waiting for ${escapeHTML(session.provider)}</h2><span class="spacer"></span><span class="badge ${session.status === "error" ? "bad" : "warn"}">${escapeHTML(session.status)}</span></div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+          <div class="hint-line">Finish the sign-in in the tab it opens. The console polls until the credential is saved.</div>
+          ${code}
+          <div class="row wrap">${link}<button class="btn danger" id="cancelLogin">Cancel</button></div>
+          ${session.error ? `<div class="hint-line">${escapeHTML(session.error)}</div>` : ""}
+        </div>
+      </div>`;
+  }
+
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-head"><h2>Add a subscription</h2><span class="spacer"></span><span class="hint">OAuth runs on this host</span></div>
+      <div class="card-body"><div class="grid cols-3">${buttons}</div></div>
+    </div>
+    ${card}
+    <div class="hint-line">Credentials land under Subscriptions once the flow finishes. Re-running a provider login refreshes an existing account.</div>
+  `;
+
+  root.querySelectorAll("[data-login]").forEach((el) => {
+    el.addEventListener("click", () => startLogin(el.dataset.login, el));
+  });
+  const cancel = document.getElementById("cancelLogin");
+  if (cancel) cancel.addEventListener("click", cancelLogin);
+}
+
+async function startLogin(provider, button) {
+  if (button) button.disabled = true;
+  try {
+    const resp = await api("/v8/management/oauth/auth-url?is_webui=1", { method: "POST", body: { provider } });
+    state.login = {
+      provider,
+      state: resp.state || "",
+      url: resp.url || "",
+      user_code: resp.user_code || "",
+      flow: resp.flow || "",
+      status: "wait",
+      error: "",
+    };
+    renderShell();
+    beginLoginPolling();
+    if (state.login && state.login.url) window.open(state.login.url, "_blank", "noopener");
+  } catch (err) {
+    toast(err.message, "err");
+    if (button) button.disabled = false;
+  }
+}
+
+function beginLoginPolling() {
+  stopLoginPolling();
+  loginTimer = setInterval(async () => {
+    const session = state.login;
+    if (!session || !session.state) { stopLoginPolling(); return; }
+    try {
+      const status = await api("/v8/management/oauth/status?state=" + encodeURIComponent(session.state));
+      if (state.login !== session) { stopLoginPolling(); return; }
+      if (status.status === "ok") {
+        stopLoginPolling();
+        state.login = null;
+        toast(session.provider + " connected", "ok");
+        renderShell();
+        await loadAll();
+      } else if (status.status === "error" || status.error) {
+        stopLoginPolling();
+        session.status = "error";
+        session.error = status.error || "login failed";
+        renderShell();
+      }
+    } catch (err) {
+      stopLoginPolling();
+      session.status = "error";
+      session.error = err.message;
+      renderShell();
+    }
+  }, 2000);
+}
+
+async function cancelLogin() {
+  const session = state.login;
+  stopLoginPolling();
+  state.login = null;
+  if (session && session.state) {
+    try { await api("/v8/management/oauth/session?state=" + encodeURIComponent(session.state), { method: "DELETE" }); } catch (_) { /* ignore */ }
+  }
+  renderShell();
+}
+
+/* ---------- config.yaml editor ---------- */
+
+async function ensureYAML() {
+  if (state.yaml.text !== null || state.yaml.loading) return;
+  state.yaml.loading = true;
+  try {
+    const res = await api("/v8/management/config.yaml", undefined, true);
+    state.yaml.text = typeof res.data === "string" ? res.data : JSON.stringify(res.data, null, 2);
+    state.yaml.etag = res.etag || "";
+  } catch (err) {
+    state.yaml.text = "";
+    toast(err.message, "err");
+  } finally {
+    state.yaml.loading = false;
+  }
+}
+
+function renderConfigFile(root) {
+  if (state.yaml.text === null) {
+    root.innerHTML = `<div class="card"><div class="empty">${state.yaml.loading ? "Loading config.yaml…" : "Press reload to fetch config.yaml."}</div></div>`;
+    ensureYAML().then(() => { if (state.view === "config") renderShell(); });
+    return;
+  }
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-head"><h2>config.yaml</h2><span class="spacer"></span><span class="hint">${escapeHTML(state.yaml.etag || "no etag")}</span></div>
+      <div class="card-body">
+        <textarea id="yamlText" spellcheck="false" style="width:100%;min-height:55vh;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.5">${escapeHTML(state.yaml.text || "")}</textarea>
+        <div class="row wrap" style="margin-top:10px">
+          <button class="btn primary" id="saveYaml">Save and reload</button>
+          <button class="btn" id="reloadYaml">Reload from disk</button>
+          <span class="hint-line">Saving validates the YAML and applies it without a restart.</span>
+        </div>
+      </div>
+    </div>`;
+
+  document.getElementById("reloadYaml").addEventListener("click", async () => {
+    state.yaml.text = null;
+    state.yaml.etag = "";
+    await ensureYAML();
+    renderShell();
+  });
+
+  document.getElementById("saveYaml").addEventListener("click", async (event) => {
+    const btn = event.currentTarget;
+    btn.disabled = true;
+    try {
+      const text = document.getElementById("yamlText").value;
+      await api("/v8/management/config.yaml", {
+        method: "PUT",
+        headers: { "Content-Type": "text/yaml", "If-Match": state.yaml.etag },
+        body: text,
+      });
+      toast("Configuration saved", "ok");
+      state.yaml.text = null;
+      state.yaml.etag = "";
+      await ensureYAML();
+      await loadAll();
+      renderShell();
+    } catch (err) {
+      if (err.status === 412 || err.status === 409) {
+        toast("Config changed on disk since it was loaded. Reload before saving.", "err");
+        state.yaml.text = null;
+        state.yaml.etag = "";
+        await ensureYAML();
+        renderShell();
+      } else {
+        toast(err.message, "err");
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+/* ---------- raw API explorer ---------- */
+
+const API_ROUTES = [
+  { method: "GET", path: "/v8/management/config", desc: "Effective config as JSON" },
+  { method: "GET", path: "/v8/management/config.yaml", desc: "config.yaml text" },
+  { method: "PUT", path: "/v8/management/config.yaml", desc: "Replace config.yaml" },
+  { method: "GET", path: "/v8/management/credentials", desc: "List auth files" },
+  { method: "POST", path: "/v8/management/credentials/refresh", desc: "Refresh tokens" },
+  { method: "POST", path: "/v8/management/credentials/verify", desc: "Verify a credential" },
+  { method: "PATCH", path: "/v8/management/credentials/status", desc: "Enable/disable credential" },
+  { method: "GET", path: "/v8/management/credentials/models", desc: "Models per credential" },
+  { method: "DELETE", path: "/v8/management/credentials?name=", desc: "Delete auth file" },
+  { method: "GET", path: "/v8/management/oauth/auth-url?provider=", desc: "Start provider login" },
+  { method: "GET", path: "/v8/management/oauth/status?state=", desc: "Login status" },
+  { method: "DELETE", path: "/v8/management/oauth/session?state=", desc: "Cancel login" },
+  { method: "GET", path: "/v8/management/routing/reset-first/insights", desc: "Routing insights" },
+  { method: "POST", path: "/v8/management/routing/cooldown/reset", desc: "Clear cooldown" },
+  { method: "GET", path: "/v8/management/observability/logs", desc: "Server logs" },
+  { method: "DELETE", path: "/v8/management/observability/logs", desc: "Truncate logs" },
+  { method: "GET", path: "/v8/management/observability/requests/in-flight", desc: "In-flight requests" },
+  { method: "GET", path: "/v8/management/observability/usage/api-keys", desc: "Usage per client key" },
+  { method: "POST", path: "/v8/management/models/refresh", desc: "Refresh model catalog" },
+  { method: "POST", path: "/v8/management/requests/api-call", desc: "Proxy an upstream call" },
+  { method: "GET", path: "/v8/management/plugins", desc: "Installed plugins" },
+  { method: "GET", path: "/v8/management/plugins/store", desc: "Plugin store" },
+  { method: "GET", path: "/v8/management/server/server-id", desc: "Server identity" },
+  { method: "GET", path: "/v0/management/latest-version", desc: "Latest release" },
+];
+
+function renderAPI(root) {
+  const a = state.api;
+  const routes = API_ROUTES.map((r) =>
+    `<option value="${escapeHTML(r.path)}">${escapeHTML(r.method + " " + r.path + " — " + r.desc)}</option>`).join("");
+  const result = a.result
+    ? `<div class="card">
+         <div class="card-head"><h2>Response</h2><span class="spacer"></span><span class="badge ${a.result.ok ? "ok" : "bad"}">${escapeHTML(String(a.result.status))}</span></div>
+         <div class="card-body tight scroll-box"><pre class="mono" style="margin:0;white-space:pre-wrap;word-break:break-word;font-size:12px">${escapeHTML(a.result.text)}</pre></div>
+       </div>`
+    : "";
+
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-head"><h2>Management API</h2><span class="spacer"></span><span class="hint">Every console action is just one of these</span></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+        <div class="grid cols-3">
+          <div class="field">
+            <label for="apiMethod">Method</label>
+            <select id="apiMethod">
+              ${["GET", "POST", "PUT", "PATCH", "DELETE"].map((m) => `<option ${a.method === m ? "selected" : ""}>${m}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field" style="grid-column:span 2">
+            <label for="apiPath">Path</label>
+            <input id="apiPath" list="apiRoutes" value="${escapeHTML(a.path)}" placeholder="/v8/management/..." />
+            <datalist id="apiRoutes">${routes}</datalist>
+          </div>
+        </div>
+        <div class="field">
+          <label for="apiBody">Body (JSON, send empty for none)</label>
+          <textarea id="apiBody" spellcheck="false" style="min-height:120px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px">${escapeHTML(a.body)}</textarea>
+        </div>
+        <div class="row wrap">
+          <button class="btn primary" id="apiSend" ${a.busy ? "disabled" : ""}>Send</button>
+          <button class="btn" id="apiClear">Clear response</button>
+        </div>
+      </div>
+    </div>
+    ${result}`;
+
+  const send = document.getElementById("apiSend");
+  if (send) send.addEventListener("click", () => sendAPI());
+  document.getElementById("apiClear").addEventListener("click", () => {
+    state.api.result = null;
+    renderShell();
+  });
+}
+
+async function sendAPI() {
+  const method = document.getElementById("apiMethod").value;
+  const path = document.getElementById("apiPath").value.trim();
+  const body = document.getElementById("apiBody").value;
+  if (!path) return;
+  state.api.method = method;
+  state.api.path = path;
+  state.api.body = body;
+  state.api.busy = true;
+  state.api.result = null;
+  renderShell();
+  const headers = { "Authorization": "Bearer " + state.key };
+  const opts = { method, headers };
+  if (body.trim()) {
+    headers["Content-Type"] = "application/json";
+    opts.body = body;
+  }
+  try {
+    const res = await fetch(path, opts);
+    const text = await res.text();
+    let pretty = text;
+    try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch (_) { /* keep text */ }
+    state.api.result = { status: res.status, ok: res.ok, text: pretty || "(empty)" };
+  } catch (err) {
+    state.api.result = { status: 0, ok: false, text: String(err && err.message || err) };
+  } finally {
+    state.api.busy = false;
+    if (state.view === "api") renderShell();
+  }
 }
 
 /* ---------- data loading ---------- */

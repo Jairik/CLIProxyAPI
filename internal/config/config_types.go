@@ -559,6 +559,11 @@ type RemoteManagement struct {
 	PanelGitHubRepository string `yaml:"panel-github-repository"`
 	// BaseURL specifies the base URL of the remote management API for TUI client mode (e.g. "https://proxy.example.com").
 	BaseURL string `yaml:"base-url,omitempty" json:"base-url,omitempty"`
+	// ConsolePort serves the embedded web console on its own listener, separate
+	// from the API port. 0 disables the extra listener (console stays at
+	// /console on the API port). The listener binds to localhost unless
+	// allow-remote is true.
+	ConsolePort int `yaml:"console-port,omitempty" json:"console-port,omitempty"`
 }
 
 // QuotaExceeded defines the behavior when API quota limits are exceeded.
